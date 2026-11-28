@@ -244,7 +244,8 @@ hovering your cursor over the widget or by doing: `wisp toggle <target>`.
 The Action Widget is the home of any Wisp Actions.
 
 Its popup contains:
-- A Toggle Button here to turn on/off Game Mode.
+- A Toggle Button to turn on/off Game Mode.
+- A Toggle Button to turn on/off whether to inhibit idle 
 
 ### System Monitor Widget
 
