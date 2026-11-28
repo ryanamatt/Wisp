@@ -22,6 +22,12 @@ An example with every default is in [config/config.json](config/config.json).
 
 ## Top Level
 
+### schemaVersion
+
+Default: `1`
+
+The version of the config file's structure. If the layout of `config.json` ever changes (for example a key is renamed, moved, or removed), this number lets Wisp tell which layout your file follows so older configs keep working. Right now the only version is `1`, so leave it as is unless the release notes say otherwise. Like every other option, a missing or invalid value falls back to the default with a logged warning.
+
 ### font
 
 Default: `"Noto Sans"`
@@ -136,4 +142,4 @@ A multiplier for the size of the OSD. `1.0` is normal, `1.5` is 50% bigger, `0.7
 
 ## Adding a New Option
 
-If you are adding a setting, see the [Configuration section of architecture.md](architecture.md#configuration) for the steps, and add it to this document too.
+If you are adding a setting, see the [Configuration section of architecture.md](architecture.md#configuration) for the steps, and add it to this document too. If your change is a breaking change to the config structure (renaming, moving, or removing a key), bump `schemaVersion` as well. Adding a new optional setting does not need a bump, since missing keys already fall back to defaults.
