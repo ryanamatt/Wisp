@@ -7,4 +7,5 @@ SettingsSubSection {
 
     GetWeatherFromIpSetting {}
     WeatherCitySetting {}
+    WeatherUnitSetting {}
 }

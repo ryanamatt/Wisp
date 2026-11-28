@@ -218,6 +218,13 @@ Singleton {
     // into one JSON line.
     Process {
         id: getWeather
+        readonly property string unitParam: {
+            // Config.weatherUnit === "celsius"
+            // ? "celsius" : "fahrenheit"
+            if (Config.weatherUnit === "fahrenheit" || Config.weatherUnit === "c") return "fahrenheit"
+            return "celsius"
+        }
+
         command: [
             "bash", "-c",
             "curl -sf --max-time 15 \"$1\" | jq -c '{temp: (.current.temperature_2m | round), code: .current.weather_code, isDay: .current.is_day, now: .current.time, high: (.daily.temperature_2m_max[0] | round), low: (.daily.temperature_2m_min[0] | round), hourly: [range(0; (.hourly.time | length)) as $i | {time: .hourly.time[$i], temp: (.hourly.temperature_2m[$i] | round), code: .hourly.weather_code[$i], isDay: .hourly.is_day[$i], precip: .hourly.precipitation_probability[$i]}]}'",
@@ -227,7 +234,8 @@ Singleton {
                 + "&current=temperature_2m,weather_code,is_day"
                 + "&hourly=temperature_2m,weather_code,is_day,precipitation_probability"
                 + "&daily=temperature_2m_max,temperature_2m_min"
-                + "&temperature_unit=fahrenheit&timezone=auto&forecast_days=2"
+                + "&temperature_unit=" + unitParam
+                + "&timezone=auto&forecast_days=2"
         ]
         stdout: StdioCollector {
             onStreamFinished: root.applyWeather(text)
@@ -239,6 +247,7 @@ Singleton {
         target: Config
         function onGetWeatherFromIpChanged() { root.refresh() }
         function onWeatherCityChanged() { root.refresh() }
+        function onWeatherUnitChanged() { root.refresh() }
     }
 
     Timer {
