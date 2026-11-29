@@ -219,8 +219,6 @@ Singleton {
     Process {
         id: getWeather
         readonly property string unitParam: {
-            // Config.weatherUnit === "celsius"
-            // ? "celsius" : "fahrenheit"
             if (Config.weatherUnit === "fahrenheit" || Config.weatherUnit === "c") return "fahrenheit"
             return "celsius"
         }
