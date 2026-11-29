@@ -2,10 +2,12 @@
 
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import "../Colors"
 import "../Config"
+import "../WispState"
 import "TimeWorkspace"
 import "Action"
 import "PowerMenu"
@@ -35,6 +37,11 @@ Variants {
             right: true
         }
         implicitHeight: 40
+
+        IdleInhibitor {
+            window: bar
+            enabled: WispState.idleInhibit
+        }
 
         RowLayout {
             id: rowLayout

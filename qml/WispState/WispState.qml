@@ -11,6 +11,7 @@ Singleton {
     id: wispState
 
     property bool gameMode: false
+    property bool idleInhibit: false
 
     Process {
         id: hyprGameMode
@@ -22,7 +23,10 @@ Singleton {
 
         SystemMonitor.setLowPowerMode(wispState.gameMode)
         hyprGameMode.running = true
+    }
 
+    function toggleIdleInhibit() {
+        wispState.idleInhibit = !wispState.idleInhibit
     }
 }
 

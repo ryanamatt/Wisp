@@ -36,7 +36,7 @@ BarPopup {
                 sourceSize.width: width * Screen.devicePixelRatio
                 sourceSize.height: height * Screen.devicePixelRatio
 
-                Layout.preferredWidth: rootLayout.width * 0.25
+                Layout.preferredWidth: rootLayout.width * 0.2
                 Layout.preferredHeight: width
             }
 
@@ -48,6 +48,30 @@ BarPopup {
                 onToggled: WispState.toggleGameMode()
             }
 
+        }
+
+        RowLayout {
+            id: idleInhibitLayout
+            Layout.fillWidth: true
+
+            Image {
+                id: idleInhibitImage
+                source: WispState.idleInhibit ? Icons.getIcon("ui/coffee") :
+                    Icons.getIcon("ui/moon")
+                sourceSize.width: width * Screen.devicePixelRatio
+                sourceSize.height: height * Screen.devicePixelRatio
+
+                Layout.preferredWidth: rootLayout.width * 0.2
+                Layout.preferredHeight: width
+            }
+
+            ToggleButton {
+                id: idleInhibitButton
+
+                condition: WispState.idleInhibit
+                label: "Inhibit Idle"
+                onToggled: WispState.toggleIdleInhibit()
+            }
         }
 
     }
