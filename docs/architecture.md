@@ -192,6 +192,7 @@ Shared infrastructure:
 * Every option is documented in [config.md](config.md). Keep it updated when adding settings.
 * User config: `~/.config/wisp/config.json` (or `$XDG_CONFIG_HOME/wisp/config.json`), or a path passed with `-c`.
 * Defaults live **only** in `src/config/config.hpp`. Missing files, missing keys, wrong types, and out-of-range values all fall back to defaults with a logged warning and never fail startup.
+* `schemaVersion` (top level of `config.json`, currently `1`) records which version of the config structure a file uses. This keeps older configs working if the structure changes later.
 * Config is flattened into env vars (`config.cpp::exportEnv`). To add a setting:
   1. Add a default constant and a `Config` field in `config.hpp`.
   2. Parse it in `config.cpp::load` (there are `readBool` and `readInt` helpers).
