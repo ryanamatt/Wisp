@@ -83,6 +83,18 @@ Default: `false`
 
 Whether `matugen` runs after you pick a wallpaper to regenerate the theme colors. If this is off, the wallpaper changes but the theme stays as is.
 
+### wallpaper.shuffleWallpaper
+
+Default: false
+
+Whether or not Wisp should change your wallpaper (or shuffle through them) in a slide show like format. So every so minutes configured below a new wallpaper is chosen at random and shuffled.
+
+### wallpaper.shuffleWallaperMin
+
+Default: 10
+
+The length of time in minutes to wait before changing wallpaper if shuffled is enabled. 
+
 ## packages
 
 ### packages.notifyOnStartUp

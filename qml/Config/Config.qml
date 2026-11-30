@@ -57,6 +57,12 @@ Singleton {
     property bool runMatugen: envBool("WISP_RUN_MATUGEN", false)
     property bool pendingRunMatugen: runMatugen
 
+    property bool shuffleWallpaper: envBool("WISP_WALLPAPER_SHUFFLE", false);
+    property bool pendingShuffleWallpaper: shuffleWallpaper
+
+    property int shuffleWallpaperTimeMin: parseInt(Quickshell.env("WISP_WALLPAPER_SHUFFLE_TIME")) || 10
+    property int pendingShuffleWallpaperTimeMin: shuffleWallpaperTimeMin
+
     property bool packagesNotifyOnStartUp: envBool("WISP_PACKAGES_NOTIFY_ON_STARTUP", false)
     property bool pendingPackagesNotifyOnStartUp: packagesNotifyOnStartUp
 
@@ -101,6 +107,8 @@ Singleton {
                                   pendingWeatherUnit !== weatherUnit ||
                                   pendingWallpaperDirectory !== wallpaperDirectory ||
                                   pendingRunMatugen !== runMatugen ||
+                                  pendingShuffleWallpaper !== shuffleWallpaper ||
+                                  pendingShuffleWallpaperTimeMin !== shuffleWallpaperTimeMin ||
                                   pendingPackagesNotifyOnStartUp !== packagesNotifyOnStartUp ||
                                   pendingPackagesNotifyEveryDay !== packagesNotifyEveryDay ||
                                   pendingBatteryWarnPerc !== batteryWarnPerc ||
@@ -144,6 +152,15 @@ Singleton {
 
     function stageRunMatugen(enabled) {
         pendingRunMatugen = enabled
+    }
+
+    function stageShuffleWallpaper(enabled) {
+        pendingShuffleWallpaper = enabled
+    }
+
+    function stageShuffleWallpaperTimeMin(min) {
+        if (isNaN(min)) return
+        pendingShuffleWallpaperTimeMin = Math.max(0, Math.min(min, Number.MAX_SAFE_INTEGER))
     }
 
     function stagePackagesNotifyOnStartUp(enabled) {
@@ -198,9 +215,11 @@ Singleton {
         pendingFont = font
         pendingGetWeatherFromIp = getWeatherFromIp
         pendingWallpaperDirectory = wallpaperDirectory
+        pendingRunMatugen = runMatugen
+        pendingShuffleWallpaper = shuffleWallpaper
+        pendingShuffleWallpaperTimeMin = shuffleWallpaperTimeMin
         pendingWeatherCity = weatherCity
         pendingWeatherUnit = weatherUnit
-        pendingRunMatugen = runMatugen
         pendingPackagesNotifyOnStartUp = packagesNotifyOnStartUp
         pendingPackagesNotifyEveryDay = packagesNotifyEveryDay
         pendingBatteryWarnPerc = batteryWarnPerc
@@ -230,6 +249,8 @@ Singleton {
         wallpaperDirectory = expandPath(pendingWallpaperDirectory)
         pendingWallpaperDirectory = wallpaperDirectory
         runMatugen = pendingRunMatugen
+        shuffleWallpaper = pendingShuffleWallpaper
+        shuffleWallpaperTimeMin = pendingShuffleWallpaperTimeMin
         packagesNotifyOnStartUp = pendingPackagesNotifyOnStartUp
         packagesNotifyEveryDay = pendingPackagesNotifyEveryDay
         batteryWarnPerc = pendingBatteryWarnPerc
@@ -264,6 +285,8 @@ Singleton {
             if (!parsed.wallpaper || typeof parsed.wallpaper !== "object") parsed.wallpaper = {}
             parsed.wallpaper.directory = wallpaperDirectory
             parsed.wallpaper.runMatugen = runMatugen
+            parsed.wallpaper.shuffleWallpaper = shuffleWallpaper
+            parsed.wallpaper.shuffleTimeMin = shuffleWallpaperTimeMin
 
             if (!parsed.packages || typeof parsed.packages !== "object") parsed.packages = {}
             parsed.packages.notifyOnStartUp = packagesNotifyOnStartUp

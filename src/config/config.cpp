@@ -118,23 +118,35 @@ void checkSchemaVersion(const nlohmann::json &j, int &out) {
 void exportEnv(const Config &cfg, const std::string &path) {
     setenv(wisp::env::kConfigPath, path.c_str(), 1);
     setenv(wisp::env::kSchemaVersion, std::to_string(cfg.schemaVersion).c_str(), 1);
+
     setenv(wisp::env::kTimeFormat, cfg.timeFormat.c_str(), 1);
     setenv(wisp::env::kBarOrientation, cfg.barOrientation.c_str(), 1);
+
     setenv(wisp::env::kFont, cfg.font.c_str(), 1);
+
     setenv(wisp::env::kGetWeatherFromIp, cfg.getWeatherFromIp ? "true" : "false", 1);
     setenv(wisp::env::kWeatherCity, cfg.weatherCity.c_str(), 1);
     setenv(wisp::env::kWeatherUnit, cfg.weatherUnit.c_str(), 1);
+
     setenv(wisp::env::kWallpaperDir, cfg.wallpaperDir.c_str(), 1);
     setenv(wisp::env::kRunMatugen, cfg.runMatguen ? "true" : "false", 1);
+    setenv(wisp::env::kWallpaperShuffle, cfg.wallpaperShuffle ? "true" : "false", 1);
+    setenv(wisp::env::kWallpaperShuffleTimeMin, std::to_string(cfg.wallpaperShuffleTimeMin).c_str(), 1);
+
     setenv(wisp::env::kPackagesNotifyOnStartUp, cfg.packagesNotifyOnStartUp ? "true" : "false", 1);
     setenv(wisp::env::kPackagesNotifyEveryDay, cfg.packagesNotifyEveryDay ? "true" : "false", 1);
+
     setenv(wisp::env::kBatteryWarnPerc, std::to_string(cfg.batteryWarnPerc).c_str(), 1);
     setenv(wisp::env::kBatteryAutoPowerSaver, cfg.batteryAutoPowerSaver ? "true" : "false", 1);
+
     setenv(wisp::env::kNotificationToastMs, std::to_string(cfg.notificationToastMs).c_str(), 1);
+
     setenv(wisp::env::kJokesFile, cfg.jokesFile.c_str(), 1);
+
     setenv(wisp::env::kOSDDuration, std::to_string(cfg.osdDuration).c_str(), 1);
     setenv(wisp::env::kOSDOrientation, cfg.osdOrientation.c_str(), 1);
     setenv(wisp::env::kOSDScaleSize, std::to_string(cfg.osdScaleSize).c_str(), 1);
+
     setenv(wisp::env::kRunnerBrowser, cfg.runnerBrowser.c_str(), 1);
     setenv(wisp::env::kRunnerSearchURL, cfg.runnerSearchURL.c_str(), 1);
 }
@@ -204,6 +216,9 @@ Config load(const std::string &path) {
         const auto &wallpaper = j["wallpaper"];
         readPath(wallpaper, "directory", "wallpaper.directory", cfg.wallpaperDir, defaultWallpaper);
         readBool(wallpaper, "runMatugen", "wallpaper.runMatugen", cfg.runMatguen);
+        readBool(wallpaper, "shuffleWallpaper", "wallpaper.shuffleWallpaper", cfg.wallpaperShuffle);
+        readInt(wallpaper, "shuffleTimeMin", "wallpaper.shuffledTimeMin", cfg.wallpaperShuffleTimeMin, 0,
+                std::numeric_limits<int>::max());
     }
 
     if (j.contains("packages") && j["packages"].is_object()) {

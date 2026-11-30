@@ -22,6 +22,8 @@ inline constexpr const char *kWeatherUnit = "WISP_WEATHER_UNIT";
 
 inline constexpr const char *kWallpaperDir = "WISP_WALLPAPER_DIR";
 inline constexpr const char *kRunMatugen = "WISP_RUN_MATUGEN";
+inline constexpr const char *kWallpaperShuffle = "WISP_WALLPAPER_SHUFFLE";
+inline constexpr const char *kWallpaperShuffleTimeMin = "WISP_WALLPAPER_SHUFFLE_TIME";
 
 inline constexpr const char *kPackagesNotifyOnStartUp = "WISP_PACKAGES_NOTIFY_ON_STARTUP";
 inline constexpr const char *kPackagesNotifyEveryDay = "WISP_PACKAGES_NOTIFY_EVERY_DAY";
