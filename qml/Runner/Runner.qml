@@ -34,13 +34,14 @@ Scope {
     property string runnerText: ""
 
     // Current mode, decided by the first character of the text field.
-    // "none" (empty) | "app" (plain text) | "command" | "calculator" | "symbol" | "convert"
+    // "none" (empty) | "app" (plain text) | "command" | "calculator" | "symbol" | "convert" | "search"
     readonly property string mode: {
         const first = runnerText.charAt(0);
         if (first === ">") return "command";
         if (first === "=") return "calculator";
         if (first === ":") return "symbol";
         if (first === "~") return "convert";
+        if (first === "?") return "search";
         if (runnerText.trim() === "") return "none";
         return "app";
     }
@@ -96,6 +97,27 @@ Scope {
         if (cmd === "") return;
 
         Quickshell.execDetached(["bash", "-c", cmd]);
+        IpcState.runner.close();
+    }
+
+    // Search mode: build a search URL from everything after the "?" and open
+    // it in the browser. Uses the configured browser, or xdg-open (the system
+    // default) when none is set.
+    function runSearch() {
+        const query = runnerText.slice(1).trim();
+        if (query === "") return;
+
+        const encoded = encodeURIComponent(query);
+        const template = Config.runnerSearchUrl;
+        const url = template.indexOf("%s") !== -1
+            ? template.split("%s").join(encoded)
+            : template + encoded;
+
+        const browser = Config.runnerBrowser.trim();
+        const argv = browser === "" ? ["xdg-open"] : browser.split(/\s+/);
+        argv.push(url);
+
+        Quickshell.execDetached(argv);
         IpcState.runner.close();
     }
 
@@ -224,6 +246,13 @@ Scope {
                                 case "command":
                                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                         runnerScope.runCommand();
+                                        event.accepted = true;
+                                    }
+                                    break;
+
+                                case "search":
+                                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                        runnerScope.runSearch();
                                         event.accepted = true;
                                     }
                                     break;

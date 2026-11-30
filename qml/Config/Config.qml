@@ -84,6 +84,14 @@ Singleton {
     property double osdScaleSize: parseFloat(Quickshell.env("WISP_OSD_SCALE_SIZE")) || 1.0;
     property double pendingOSDScaleSize: osdScaleSize
 
+    // Empty means "use the system default browser" (xdg-open).
+    property string runnerBrowser: Quickshell.env("WISP_RUNNER_BROWSER") || ""
+    property string pendingRunnerBrowser: runnerBrowser
+
+    // URL template for Runner web search. "%s" is replaced with the query.
+    property string runnerSearchUrl: Quickshell.env("WISP_RUNNER_SEARCH_URL") || "https://duckduckgo.com/?q=%s"
+    property string pendingRunnerSearchUrl: runnerSearchUrl
+
     // True whenever a staged setting differs from what's currently live.
     readonly property bool dirty: pendingTimeFormat !== timeFormat ||
                                   pendingBarOrientation !== barOrientation ||
@@ -101,7 +109,9 @@ Singleton {
                                   pendingJokesFilePath !== jokesFilePath ||
                                   pendingOSDDuration !== osdDuration ||
                                   pendingOSDOrientation !== osdOrientation ||
-                                  pendingOSDScaleSize !== osdScaleSize
+                                  pendingOSDScaleSize !== osdScaleSize ||
+                                  pendingRunnerBrowser !== runnerBrowser ||
+                                  pendingRunnerSearchUrl !== runnerSearchUrl
 
     // Called by settings UI as the user picks a new value.
     function stageTimeFormat(format) {
@@ -174,6 +184,14 @@ Singleton {
         pendingOSDScaleSize = Math.max(0, Math.min(size, 4.0))
     }
 
+    function stageRunnerBrowser(browser) {
+        pendingRunnerBrowser = browser
+    }
+
+    function stageRunnerSearchUrl(url) {
+        pendingRunnerSearchUrl = url
+    }
+
     function discardChanges() {
         pendingTimeFormat = timeFormat
         pendingBarOrientation = barOrientation
@@ -192,6 +210,8 @@ Singleton {
         pendingOSDDuration = osdDuration
         pendingOSDOrientation = osdOrientation
         pendingOSDScaleSize = osdScaleSize
+        pendingRunnerBrowser = runnerBrowser
+        pendingRunnerSearchUrl = runnerSearchUrl
     }
 
     // Applies every pending setting to the live bar and rewrites
@@ -222,6 +242,8 @@ Singleton {
         osdDuration = pendingOSDDuration
         osdOrientation = pendingOSDOrientation
         osdScaleSize = pendingOSDScaleSize
+        runnerBrowser = pendingRunnerBrowser
+        runnerSearchUrl = pendingRunnerSearchUrl
 
         try {
             const raw = configFile.text()
@@ -261,6 +283,10 @@ Singleton {
             parsed.osd.duration = osdDuration
             parsed.osd.orientation = osdOrientation
             parsed.osd.scaleSize = osdScaleSize
+
+            if (!parsed.runner || typeof parsed.runner !== "object") parsed.runner = {}
+            parsed.runner.browser = runnerBrowser
+            parsed.runner.searchUrl = runnerSearchUrl
 
             configFile.setText(JSON.stringify(parsed, null, 4))
         } catch (e) {

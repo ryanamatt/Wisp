@@ -15,6 +15,7 @@ import "PackagesSubSection"
 import "NotificationsSubSection"
 import "WelcomeSubSection"
 import "OSDSubSection"
+import "RunnerSubSection"
 
 ColumnLayout {
     id: root
@@ -170,7 +171,7 @@ ColumnLayout {
                 NotificationsSubSection {}
                 WelcomeSubSection {}
                 OSDSubSection {}
-
+                RunnerSubSection {}
             }
         }
     }

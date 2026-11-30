@@ -41,6 +41,7 @@ This Document is kept in line with what is in master.
   - *[Command Mode](#command-mode)*
   - *[Symbol Mode](#symbol-mode)*
   - *[Convert Mode](#convert-mode)*
+  - *[Search Mode](#search-mode)*
 - **[OSD](#osd)**
   - *[Volume OSD](#volume-osd)*
   - *[Mic OSD](#mic-osd)*
@@ -406,7 +407,7 @@ config file. See [config.md](config.md) for what each option does.
 
 ## **Runner**
 
-The Runner is where you are able to launch apps, do basic calculator stuff, and find symbols. The  Runner works by changing modes based on
+The Runner is where you are able to launch apps, do basic calculator stuff, find symbols, convert units, and search the web. The  Runner works by changing modes based on
 the first character typed.
 
 ### App Launching
@@ -461,6 +462,21 @@ Examples:
 ```runner
 5km mi
 rgb(100, 100, 100) hex
+```
+
+### Search Mode
+
+To change into search mode, type `?` as your first character.
+Then type what you want to search for and press Enter. Wisp opens
+the search in your web browser and closes the Runner. Which browser
+opens and which search engine is used can be set in the `runner`
+section of your config. By default it uses your system default
+browser and DuckDuckGo. See [config.md](config.md#runner).
+
+Examples:
+```runner
+? funny dogs
+? qt quick text field placeholder
 ```
 
 ## **OSD**

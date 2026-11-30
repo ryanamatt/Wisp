@@ -32,5 +32,9 @@
     "duration": 1000,
     "orientation": "bottom",
     "scaleSize": 1.0
+  },
+  "runner": {
+    "browser": "",
+    "searchUrl": "https://duckduckgo.com/?q=%s"
   }
 }

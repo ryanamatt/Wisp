@@ -37,6 +37,9 @@ inline constexpr const char *kOSDDuration = "WISP_OSD_DURATION";
 inline constexpr const char *kOSDOrientation = "WISP_OSD_ORIENTATION";
 inline constexpr const char *kOSDScaleSize = "WISP_OSD_SCALE_SIZE";
 
+inline constexpr const char *kRunnerBrowser = "WISP_RUNNER_BROWSER";
+inline constexpr const char *kRunnerSearchURL = "WISP_RUNNER_SEARCH_URL";
+
 // Other
 inline constexpr const char *kShareDir = "WISP_SHARE_DIR";
 inline constexpr const char *kColorsPath = "WISP_COLORS_PATH";

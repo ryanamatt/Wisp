@@ -19,6 +19,7 @@ An example with every default is in [config/config.json](config/config.json).
 - [notifications](#notifications)
 - [welcome](#welcome)
 - [osd](#osd)
+- [runner](#runner)
 
 ## Top Level
 
@@ -145,6 +146,20 @@ Which edge of the screen the OSD shows up on. Use `"top"` or `"bottom"`.
 Default: `1.0`
 
 A multiplier for the size of the OSD. `1.0` is normal, `1.5` is 50% bigger, `0.75` is a quarter smaller.
+
+## runner
+
+### runner.browser
+
+Default: `""`
+
+The browser command the Runner uses for Search Mode. Leave it empty to use your system default browser (opened with `xdg-open`). Set it to a command such as `"firefox"` or `"brave"` to always use a specific browser. Extra arguments are allowed and are split on spaces, so `"firefox --private-window"` works. The search URL is added as the last argument.
+
+### runner.searchUrl
+
+Default: `"https://duckduckgo.com/?q=%s"`
+
+The URL template Search Mode uses. `%s` is replaced with your URL encoded search text. If the template has no `%s`, the search text is added to the end of the URL. For example, `"https://www.google.com/search?q=%s"` searches Google and `"https://search.brave.com/search?q=%s"` searches Brave.
 
 ## Adding a New Option
 

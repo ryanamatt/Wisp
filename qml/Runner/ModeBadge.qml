@@ -10,7 +10,7 @@ import "../Config"
 Rectangle {
     id: root
 
-    // "none" | "app" | "command" | "calculator" | "symbol" | "convert"
+    // "none" | "app" | "command" | "calculator" | "symbol" | "convert" | "search"
     property string mode: "none"
 
     // The mode currently drawn. It lags behind `mode` by half of the switch
@@ -24,6 +24,7 @@ Rectangle {
         case "calculator": return Colors.colors.orange;
         case "symbol":     return Colors.colors.purple;
         case "convert":    return Colors.colors.pink;
+        case "search":     return Colors.colors.cyan;
         default:           return Colors.colors.foregroundSubtle;
         }
     }
@@ -249,6 +250,47 @@ Rectangle {
                     NumberAnimation { target: arrowRight; property: "x"; to: 0; duration: 650; easing.type: Easing.InOutSine }
                     NumberAnimation { target: arrowLeft; property: "x"; to: 0; duration: 650; easing.type: Easing.InOutSine }
                 }
+            }
+        }
+
+        // ---- Search: a magnifying glass that sweeps side to side ----
+        Item {
+            id: magnifier
+            anchors.centerIn: parent
+            visible: root.shownMode === "search"
+            width: 20
+            height: 20
+
+            Rectangle {
+                id: lens
+                x: 2
+                y: 2
+                width: 11
+                height: 11
+                radius: 5.5
+                color: "transparent"
+                border.width: 2.5
+                border.color: root.modeColor
+            }
+
+            Rectangle {
+                id: handle
+                x: 10.2
+                y: 12.95
+                width: 8
+                height: 2.5
+                radius: 1.25
+                rotation: 45
+                color: root.modeColor
+            }
+
+            SequentialAnimation {
+                running: magnifier.visible
+                loops: Animation.Infinite
+                NumberAnimation { target: magnifier; property: "rotation"; to: 14; duration: 650; easing.type: Easing.InOutSine }
+                NumberAnimation { target: magnifier; property: "rotation"; to: -14; duration: 1300; easing.type: Easing.InOutSine }
+                NumberAnimation { target: magnifier; property: "rotation"; to: 0; duration: 650; easing.type: Easing.InOutSine }
+                PauseAnimation { duration: 400 }
             }
         }
 
