@@ -45,7 +45,7 @@ done
 
 echo "Optional Runtime dependecies:"
 for cmd in matugen; do
-    if command -v "${cmd}" >/dev/null 2>71; then
+    if command -v "${cmd}" >/dev/null 2>&1; then
         ok "${cmd}"
     else
         printf '  \033[1;33mmiss\033[0m %s\n' "${cmd}"
