@@ -58,6 +58,13 @@ function parseWorkspaces(jsonText) {
         .sort((a, b) => a.id - b.id)
 }
 
+// Stable key used to match a workspace with its windows.
+// Named workspaces are matched by name, numbered ones by id.
+function workspaceKey(id, name) {
+    const bare = normalizeName(name)
+    return hasCustomName(bare) ? "name:" + bare : String(id)
+}
+
 // Parses `hyprctl -j clients` output into a map of
 // workspaceId -> [{ wmClass, title }, ...]
 function groupClientsByWorkspace(jsonText) {
@@ -73,14 +80,14 @@ function groupClientsByWorkspace(jsonText) {
     const grouped = {}
 
     for (const client of raw) {
-        if (!client.workspace || client.workspace.id === undefined) continue
+        if (!client.workspace) continue
 
-        const wsId = client.workspace.id
-        if (!grouped[wsId]) grouped[wsId] = []
+        const key = workspaceKey(client.workspace.id, client.workspace.name)
+        if (!grouped[key]) grouped[key] = []
 
-        grouped[wsId].push({
+        grouped[key].push({
             wmClass: client.class || client.initialClass || "",
-            title: client.title || client.initialTitle || ""
+            title: client.title || client.inititalTitle || ""
         })
     }
 
@@ -93,7 +100,7 @@ function buildWorkspaceModel(workspaces, groupedClients) {
     return workspaces.map(ws => ({
         id: ws.id,
         name: ws.name,
-        apps: groupedClients[ws.id] || []
+        apps: groupedClients[workspaceKey(ws.id, ws.name)] || []
     }))
 }
 
