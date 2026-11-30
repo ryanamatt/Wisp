@@ -62,6 +62,12 @@ Default: `""`
 
 The city to get weather for when `getWeatherFromIp` is `false`. Set this to your city name (for example `"Minneapolis"`).
 
+### weather.weatherUnit
+
+Default: "celsius"
+
+The unit to get temperature in. `celsius` or `fahrenheit`.
+
 ## wallpaper
 
 ### wallpaper.directory

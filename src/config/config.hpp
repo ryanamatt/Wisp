@@ -23,6 +23,7 @@ inline constexpr const char *kDefaultFont = "Noto Sans";
 
 inline constexpr bool KDefaultGetWeatherFromIp = false;
 inline constexpr const char *kDefaultWeatherCity = "";
+inline constexpr const char *kDefaultWeatherUnit = "celsius";
 
 inline constexpr const char *kDefaultWallpaperSubdir = "Pictures/wallpapers"; // Relative to $HOME
 inline constexpr bool kDefaultRunMatugen = false;
@@ -48,6 +49,7 @@ struct Config {
     std::string font = kDefaultFont;
     bool getWeatherFromIp = KDefaultGetWeatherFromIp;
     std::string weatherCity = kDefaultWeatherCity;
+    std::string weatherUnit = kDefaultWeatherUnit;
     std::string wallpaperDir;
     bool runMatguen = kDefaultRunMatugen;
     bool packagesNotifyOnStartUp = kDefaultPackagesNotifyOnStartUp;

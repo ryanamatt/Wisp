@@ -48,6 +48,9 @@ Singleton {
     property string weatherCity: Quickshell.env("WISP_WEATHER_CITY") || ""
     property string pendingWeatherCity: weatherCity
 
+    property string weatherUnit: Quickshell.env("WISP_WEATHER_UNIT") || "celsius"
+    property string pendingWeatherUnit: weatherUnit
+
     property string wallpaperDirectory: expandPath(Quickshell.env("WISP_WALLPAPER_DIR") || "~/Pictures/wallpapers")
     property string pendingWallpaperDirectory: wallpaperDirectory
 
@@ -87,6 +90,7 @@ Singleton {
                                   pendingFont !== font ||
                                   pendingGetWeatherFromIp !== getWeatherFromIp ||
                                   pendingWeatherCity !== weatherCity ||
+                                  pendingWeatherUnit !== weatherUnit ||
                                   pendingWallpaperDirectory !== wallpaperDirectory ||
                                   pendingRunMatugen !== runMatugen ||
                                   pendingPackagesNotifyOnStartUp !== packagesNotifyOnStartUp ||
@@ -118,6 +122,10 @@ Singleton {
 
     function stageWeatherCity(city) {
         pendingWeatherCity = city
+    }
+
+    function stageWeatherUnit(unit) {
+        pendingWeatherUnit = unit
     }
 
     function stageWallpaperDirectory(dir) {
@@ -173,6 +181,7 @@ Singleton {
         pendingGetWeatherFromIp = getWeatherFromIp
         pendingWallpaperDirectory = wallpaperDirectory
         pendingWeatherCity = weatherCity
+        pendingWeatherUnit = weatherUnit
         pendingRunMatugen = runMatugen
         pendingPackagesNotifyOnStartUp = packagesNotifyOnStartUp
         pendingPackagesNotifyEveryDay = packagesNotifyEveryDay
@@ -197,6 +206,7 @@ Singleton {
         font = pendingFont
         getWeatherFromIp = pendingGetWeatherFromIp
         weatherCity = pendingWeatherCity
+        weatherUnit = pendingWeatherUnit
         wallpaperDirectory = expandPath(pendingWallpaperDirectory)
         pendingWallpaperDirectory = wallpaperDirectory
         runMatugen = pendingRunMatugen
@@ -227,6 +237,7 @@ Singleton {
             if (!parsed.weather || typeof parsed.weather !== "object") parsed.weather = {}
             parsed.weather.getWeatherFromIp = getWeatherFromIp
             parsed.weather.weatherCity = weatherCity
+            parsed.weather.weatherUnit = weatherUnit
 
             if (!parsed.wallpaper || typeof parsed.wallpaper !== "object") parsed.wallpaper = {}
             parsed.wallpaper.directory = wallpaperDirectory

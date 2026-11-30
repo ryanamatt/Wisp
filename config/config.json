@@ -8,6 +8,7 @@
   "weather": {
     "getWeatherFromIp": false,
     "weatherCity": ""
+    "weatherUnit": "celsius"
   },
   "wallpaper": {
     "directory": "~/Pictures/wallpapers",
