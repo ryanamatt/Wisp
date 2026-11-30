@@ -41,6 +41,9 @@ inline constexpr int kDefaultOSDDuration = 1000; // milliseconds
 inline constexpr const char *kDefaultOSDOrientation = "bottom";
 inline constexpr double kDefaultOSDScaleSize = 1.0;
 
+inline constexpr const char *kDefaultRunnerBrowser = "";
+inline constexpr const char *kDefaultRunnerSearchURL = "https://duckduckgo.com/?q=%s";
+
 struct Config {
     int schemaVersion = kCurrentSchemaVersion;
     std::string timeFormat = kDefaultTimeFormat;
@@ -59,6 +62,8 @@ struct Config {
     int osdDuration = kDefaultOSDDuration;
     std::string osdOrientation = kDefaultOSDOrientation;
     double osdScaleSize = kDefaultOSDScaleSize;
+    std::string runnerBrowser = kDefaultRunnerBrowser;
+    std::string runnerSearchURL = kDefaultRunnerSearchURL;
 };
 
 // Resolves the default config file location:
