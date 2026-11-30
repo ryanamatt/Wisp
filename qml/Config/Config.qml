@@ -89,8 +89,6 @@ Singleton {
     property string runnerSearchUrl: Quickshell.env("WISP_RUNNER_SEARCH_URL") || "https://duckduckgo.com/?q=%s"
     property string pendingRunnerSearchUrl: runnerSearchUrl
 
-    Component.onCompleted: console.log("URL: " + Quickshell.env("WISP_RUNNER_SEARCH_URL"))
-
     // True whenever a staged setting differs from what's currently live.
     readonly property bool dirty: pendingTimeFormat !== timeFormat ||
                                   pendingBarOrientation !== barOrientation ||
