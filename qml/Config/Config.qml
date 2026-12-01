@@ -75,8 +75,8 @@ Singleton {
     property string jokesFilePath: expandPath(Quickshell.env("WISP_JOKES_FILE") || configDir + "/jokes.txt")
     property string pendingJokesFilePath: jokesFilePath
 
-    property int osdDuration: parseInt(Quickshell.env("WISP_OSD_DURATION")) || 1000
-    property int pendingOSDDuration: osdDuration
+    property int osdDurationMs: parseInt(Quickshell.env("WISP_OSD_DURATION")) || 1000
+    property int pendingOSDDurationMs: osdDurationMs
 
     property string osdOrientation: Quickshell.env("WISP_OSD_ORIENTATION") || "bottom"
     property string pendingOSDOrientation: osdOrientation
@@ -107,7 +107,7 @@ Singleton {
                                   pendingBatteryAutoPowerSaver !== batteryAutoPowerSaver ||
                                   pendingNotificationToastMs !== notificationToastMs ||
                                   pendingJokesFilePath !== jokesFilePath ||
-                                  pendingOSDDuration !== osdDuration ||
+                                  pendingOSDDurationMs !== osdDurationMs ||
                                   pendingOSDOrientation !== osdOrientation ||
                                   pendingOSDScaleSize !== osdScaleSize ||
                                   pendingRunnerBrowser !== runnerBrowser ||
@@ -171,9 +171,9 @@ Singleton {
         pendingJokesFilePath = path
     }
 
-    function stageOSDDuration(ms) {
+    function stageOSDDurationMs(ms) {
         if (isNaN(ms)) return
-        pendingOSDDuration = Math.max(0, Math.min(ms, Number.MAX_SAFE_INTEGER))
+        pendingOSDDurationMs = Math.max(0, Math.min(ms, Number.MAX_SAFE_INTEGER))
     }
 
     function stageOSDOrientation(orientation) {
@@ -207,7 +207,7 @@ Singleton {
         pendingBatteryAutoPowerSaver = batteryAutoPowerSaver
         pendingNotificationToastMs = notificationToastMs
         pendingJokesFilePath = jokesFilePath
-        pendingOSDDuration = osdDuration
+        pendingOSDDurationMs = osdDurationMs
         pendingOSDOrientation = osdOrientation
         pendingOSDScaleSize = osdScaleSize
         pendingRunnerBrowser = runnerBrowser
@@ -239,7 +239,7 @@ Singleton {
         notificationToastMs = pendingNotificationToastMs
         jokesFilePath = expandPath(pendingJokesFilePath)
         pendingJokesFilePath = jokesFilePath
-        osdDuration = pendingOSDDuration
+        osdDurationMs = pendingOSDDurationMs
         osdOrientation = pendingOSDOrientation
         osdScaleSize = pendingOSDScaleSize
         runnerBrowser = pendingRunnerBrowser
@@ -280,7 +280,7 @@ Singleton {
             parsed.welcome.jokesFile = jokesFilePath
 
             if (!parsed.osd || typeof parsed.osd !== "object") parsed.osd = {}
-            parsed.osd.duration = osdDuration
+            parsed.osd.durationMs = osdDurationMs
             parsed.osd.orientation = osdOrientation
             parsed.osd.scaleSize = osdScaleSize
 

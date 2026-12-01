@@ -12,7 +12,7 @@ import "../Config"
 Scope {
     id: root
 
-    property int duration: Config.osdDuration
+    property int duration: Config.osdDurationMs
     property bool whenVisible: false
     property var current: null
 

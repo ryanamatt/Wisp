@@ -132,7 +132,7 @@ void exportEnv(const Config &cfg, const std::string &path) {
     setenv(wisp::env::kBatteryAutoPowerSaver, cfg.batteryAutoPowerSaver ? "true" : "false", 1);
     setenv(wisp::env::kNotificationToastMs, std::to_string(cfg.notificationToastMs).c_str(), 1);
     setenv(wisp::env::kJokesFile, cfg.jokesFile.c_str(), 1);
-    setenv(wisp::env::kOSDDuration, std::to_string(cfg.osdDuration).c_str(), 1);
+    setenv(wisp::env::kOSDDurationMs, std::to_string(cfg.osdDurationMs).c_str(), 1);
     setenv(wisp::env::kOSDOrientation, cfg.osdOrientation.c_str(), 1);
     setenv(wisp::env::kOSDScaleSize, std::to_string(cfg.osdScaleSize).c_str(), 1);
     setenv(wisp::env::kRunnerBrowser, cfg.runnerBrowser.c_str(), 1);
@@ -230,7 +230,7 @@ Config load(const std::string &path) {
 
     if (j.contains("osd") && j["osd"].is_object()) {
         const auto &osd = j["osd"];
-        readInt(osd, "duration", "osd.duration", cfg.osdDuration, 0, std::numeric_limits<int>::max());
+        readInt(osd, "duration", "osd.durationMs", cfg.osdDurationMs, 0, std::numeric_limits<int>::max());
         readStr(osd, "orientation", "osd.orientation", cfg.osdOrientation);
         readDouble(osd, "scaleSize", "osd.scaleSize", cfg.osdScaleSize, 0.0f, 4.0f);
     }
