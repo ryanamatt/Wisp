@@ -63,6 +63,11 @@ format check="":
 doctor:
     ./tools/doctor.sh
 
+# Regenerate docs/wisp.1 from docs/wisp.1.md (`just manpage --check` to verify)
+[group('quality')]
+manpage *args:
+    ./tools/manpage.sh {{args}}
+
 # --- Install ---
 
 # Install Wisp

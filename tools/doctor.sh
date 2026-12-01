@@ -32,6 +32,7 @@ check required just
 
 echo "Optional dev tools:"
 check optional clangd
+check optional pandoc
 
 echo "Runtime dependencies:"
 for cmd in Hyprland quickshell jq awww gcalcli curl cava pipewire \

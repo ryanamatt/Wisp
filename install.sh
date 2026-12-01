@@ -10,6 +10,7 @@ INSTALL_BIN_DIR="${HOME}/.local/bin"
 CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/wisp"
 WISP_SHARE_DIR="/usr/share/wisp"
 ICON_DIR="/usr/share/icons/hicolor/scalable/apps"
+MAN_DIR="${HOME}/.local/share/man/man1"
 
 info()  { printf '\033[1;34m==>\033[0m %s\n' "$1"; }
 warn()  { printf '\033[1;33m==> warning:\033[0m %s\n' "$1"; }
@@ -74,6 +75,13 @@ fi
 info "Installing wisp binary to ${INSTALL_BIN_DIR}"
 mkdir -p "${INSTALL_BIN_DIR}"
 install -m 755 "${BUILT_BIN}" "${INSTALL_BIN_DIR}/wisp"
+
+if [[ -f "${SCRIPT_DIR}/man/wisp.1" ]]; then
+    info "Installing man page to ${MAN_DIR}"
+    install -Dm 644 "${SCRIPT_DIR}/docs/wisp.1" "${MAN_DIR}/wisp.1"
+else
+    warn "man/wisp.1 not found, skipping manpage install."
+fi
 
 if [[ -f "${SCRIPT_DIR}/assets/wisp.svg" ]]; then
     info "Installing icon to ${ICON_DIR} (sudo)"
