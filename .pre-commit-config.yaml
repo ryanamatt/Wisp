@@ -12,7 +12,7 @@ repos:
 
       - id: just-manpage
         name: just manpage
-        description: Regenerate man/wisp.1 from docs/wisp.1.md and restage the result
+        description: Regenerate docs/wisp.1 from docs/wisp.1.md and restage the result
         entry: bash -c 'just manpage && git add docs/wisp.1'
         language: system
         files: ^docs/wisp\.1\.md$
