@@ -36,6 +36,7 @@ void printUsage(const char *argv0) {
                  "  reload              Restart the quickshell process of a running wisp instance\n"
                  "  log [head|tail|clear] [n] Print or manage log contents (default: tail 15 lines)\n"
                  "  status              Shows the status of the Wisp Shell\n"
+                 "  doctor              Check that all required dependencies are installed\n"
                  "  open <target>       Open a widget/popup, e.g. `wisp open themeSwitcher`\n"
                  "  close <target>      Close a widget/popup, e.g. `wisp close calendar`\n"
                  "  toggle <target>     Toggle a widget/popup, e.g. `wisp toggle themeSwitcher`\n"
@@ -153,6 +154,10 @@ ParsedArgs parse(int argc, char *argv[]) {
         }
         if (arg == "status") {
             parsed.command = Command::Status;
+            continue;
+        }
+        if (arg == "doctor") {
+            parsed.command = Command::Doctor;
             continue;
         }
         if (arg == "log") {

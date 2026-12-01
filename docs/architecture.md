@@ -111,7 +111,7 @@ Signals (`SIGTERM`, `SIGUSR1`) go from the CLI to the wisp supervisor only, neve
 | Directory | Responsibility |
 |---|---|
 | `src/main.cpp` | Parse args, optionally daemonize, dispatch to a command |
-| `src/cli/` | `args` (argument parsing, usage text) and `logCommand` (`wisp log`) |
+| `src/cli/` | `args` (argument parsing, usage text) |
 | `src/bar/` | `runBar()`: environment setup, spawn quickshell, supervision loop |
 | `src/process/` | `pidfile`, `supervisor` (signal handlers, daemonize), `control` (kill/reload), `status` |
 | `src/ipc/` | Forwards open/close/toggle to quickshell's IPC |

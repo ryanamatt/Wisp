@@ -2,6 +2,7 @@
 
 #include "bar/bar.hpp"
 #include "cli/args.hpp"
+#include "cli/doctorCommand.hpp"
 #include "cli/logCommand.hpp"
 #include "ipc/ipc.hpp"
 #include "process/control.hpp"
@@ -20,6 +21,7 @@ int main(int argc, char *argv[]) {
         case wisp::cli::Command::Kill: return wisp::process::killInstance();
         case wisp::cli::Command::Reload: return wisp::process::reloadInstance();
         case wisp::cli::Command::Status: return wisp::process::statusInstance();
+        case wisp::cli::Command::Doctor: return wisp::cli::runDoctorCommand();
         case wisp::cli::Command::Log: return wisp::cli::runLogCommand(parsed.logCommand, parsed.logNum);
         case wisp::cli::Command::Ipc: return wisp::ipc::exec(parsed.qmlDir, parsed.ipcTarget, parsed.ipcAction);
         case wisp::cli::Command::Targets: return wisp::ipc::listTargets(parsed.qmlDir);

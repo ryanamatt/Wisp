@@ -168,6 +168,7 @@ add_executable(wisp
     src/process/status.cpp
     src/bar/bar.cpp
     src/cli/logCommand.cpp
+    src/cli/doctorCommand.cpp
     src/cli/args.cpp
 )
 

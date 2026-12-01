@@ -12,6 +12,7 @@ This Document is kept in line with what is in master.
   - *[reload](#reload)*
   - *[log](#log)*
   - *[status](#status)*
+  - *[doctor](#doctor)*
   - *[open](#open)*
   - *[close](#close)*
   - *[toggle](#toggle)*
@@ -121,6 +122,10 @@ wisp log clear
 Prints the status of the current running Wisp Process.
 Shows if it is running, the version currently running, the commit of the 
 version that is currently running, its PID, its uptime, and the config file.
+
+### Doctor
+
+Checks if all required dependencies are installed for Wisp.
 
 ```bash
 wisp status

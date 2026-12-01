@@ -89,6 +89,7 @@ wisp [command] [options]
 | `reload` | Restart the quickshell process of a running wisp instance |
 | `log` [head\|tail\|clear] [n] | Show the Log File | 
 | `status` | Shows the Status of Wisp |
+| doctor | Check required dependencies are installed |
 | `open <target>` | Open a widget/popup |
 | `close <target>` | Close a widget/popup |
 | `toggle <target>` | Toggle a widget/popup |
