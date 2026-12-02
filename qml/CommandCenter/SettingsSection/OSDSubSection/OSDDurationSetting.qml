@@ -10,12 +10,12 @@ SettingItem {
 
     SettingTextField {
         settingText: root.name
-        textFieldText: Config.pendingOSDDuration
+        textFieldText: Config.pendingOSDDurationMs
         textFieldPlaceholder: "1000"
-        modified: Config.pendingOSDDuration !== Config.osdDuration
-        previewText: "OSD's stay for " + (Config.pendingOSDDuration / 1000).toFixed(1) + "s"
+        modified: Config.pendingOSDDurationMs !== Config.osdDurationMs
+        previewText: "OSD's stay for " + (Config.pendingOSDDurationMs / 1000).toFixed(1) + "s"
 
-        onEditingFinished: (text) => Config.stageOSDDuration(parseInt(text, 10))
-        onAccepted: (text) => Config.stageOSDDuration(parseInt(text, 10))
+        onEditingFinished: (text) => Config.stageOSDDurationMs(parseInt(text, 10))
+        onAccepted: (text) => Config.stageOSDDurationMs(parseInt(text, 10))
     }
 }

@@ -245,7 +245,7 @@ Config load(const std::string &path) {
 
     if (j.contains("osd") && j["osd"].is_object()) {
         const auto &osd = j["osd"];
-        readInt(osd, "duration", "osd.duration", cfg.osdDuration, 0, std::numeric_limits<int>::max());
+        readInt(osd, "duration", "osd.durationMs", cfg.osdDurationMs, 0, std::numeric_limits<int>::max());
         readStr(osd, "orientation", "osd.orientation", cfg.osdOrientation);
         readDouble(osd, "scaleSize", "osd.scaleSize", cfg.osdScaleSize, 0.0f, 4.0f);
     }

@@ -141,7 +141,7 @@ Path to the text file the Welcome Section pulls its joke from. Point it at your 
 
 ## osd
 
-### osd.duration
+### osd.durationMs
 
 Default: `1000`
 
