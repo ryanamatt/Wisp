@@ -27,6 +27,8 @@ inline constexpr const char *kDefaultWeatherUnit = "celsius";
 
 inline constexpr const char *kDefaultWallpaperSubdir = "Pictures/wallpapers"; // Relative to $HOME
 inline constexpr bool kDefaultRunMatugen = false;
+inline constexpr bool kDefaultWallpaperShuffle = false;
+inline constexpr const int kDefaultWallpaperShuffleTimeMin = 10;
 
 inline constexpr bool kDefaultPackagesNotifyOnStartUp = false;
 inline constexpr bool kDefaultPackagesNotifyEveryDay = false;
@@ -47,23 +49,35 @@ inline constexpr const char *kDefaultRunnerSearchURL = "https://duckduckgo.com/?
 
 struct Config {
     int schemaVersion = kCurrentSchemaVersion;
+
     std::string timeFormat = kDefaultTimeFormat;
     std::string barOrientation = kDefaultBarOrientation;
+
     std::string font = kDefaultFont;
+
     bool getWeatherFromIp = KDefaultGetWeatherFromIp;
     std::string weatherCity = kDefaultWeatherCity;
     std::string weatherUnit = kDefaultWeatherUnit;
+
     std::string wallpaperDir;
     bool runMatguen = kDefaultRunMatugen;
+    bool wallpaperShuffle = kDefaultWallpaperShuffle;
+    int wallpaperShuffleTimeMin = kDefaultWallpaperShuffleTimeMin;
+
     bool packagesNotifyOnStartUp = kDefaultPackagesNotifyOnStartUp;
     bool packagesNotifyEveryDay = kDefaultPackagesNotifyEveryDay;
+
     int batteryWarnPerc = kDefaultBatteryWarnPerc;
     bool batteryAutoPowerSaver = kDefaultBatteryAutoPowerSaver;
+
     int notificationToastMs = kDefaultNotificationToastMs;
+
     std::string jokesFile = kDefaultJokesFile;
-    int osdDurationMs = kDefaultOSDDurationMs;
+
+    int osdDuration = kDefaultOSDDuration;
     std::string osdOrientation = kDefaultOSDOrientation;
     double osdScaleSize = kDefaultOSDScaleSize;
+
     std::string runnerBrowser = kDefaultRunnerBrowser;
     std::string runnerSearchURL = kDefaultRunnerSearchURL;
 };

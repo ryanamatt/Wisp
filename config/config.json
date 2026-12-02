@@ -12,7 +12,9 @@
   },
   "wallpaper": {
     "directory": "~/Pictures/wallpapers",
-    "runMatugen": false
+    "runMatugen": false,
+    "shuffleWallpaper": false,
+    "shuffleTimeMin": 10
   },
   "packages": {
     "notifyOnStartUp": false,

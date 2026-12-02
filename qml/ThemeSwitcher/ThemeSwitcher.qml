@@ -33,6 +33,48 @@ PanelWindow {
         wallpaperProcess.running = true
     }
 
+    // Builds the change_wallpaper.sh command for a given image path.
+    // Shared by manual selection and the shuffle timer.
+    function buildWallpaperCommand(path) {
+        let shareDir = Quickshell.env("WISP_SHARE_DIR") || "/usr/share/wisp"
+        let scriptPath = shareDir + "/scripts/change_wallpaper.sh"
+        let cmd = ["bash", scriptPath]
+        if (Config.runMatugen) cmd.push("-m")
+        cmd.push(path)
+        return cmd
+    }
+
+    // Shuffle timer: only runs while Config.shuffleWallpaper is true and the
+    // interval is above zero. Config.shuffleWallpaperTimeMin is in minutes.
+    Timer {
+        id: shuffleTimer
+        interval: Math.max(1, Config.shuffleWallpaperTimeMin) * 60 * 1000
+        repeat: true
+        running: Config.shuffleWallpaper && Config.shuffleWallpaperTimeMin > 0
+        onTriggered: {
+            // Skip this tick if the previous pick is still in flight
+            if (shufflePickProcess.running) return
+            shufflePickProcess.running = true
+        }
+    }
+
+    // Picks one random wallpaper straight from disk, so shuffling works even
+    // when the switcher is closed and the wallpaper list has not been loaded.
+    Process {
+        id: shufflePickProcess
+        command: ["bash", "-c",
+            "find \"$1\" -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \\) | shuf -n 1",
+            "_", Config.wallpaperDirectory]
+        stdout: SplitParser {
+            onRead: data => {
+                let path = data.trim()
+                if (path !== "") {
+                    window.applyWallpaper(window.buildWallpaperCommand(path))
+                }
+            }
+        }
+    }
+
     // Process to run the wallpaper change script
     Process {
         id: wallpaperProcess
@@ -105,12 +147,9 @@ PanelWindow {
                     path = entry.filePath
                 }
 
-                let shareDir = Quickshell.env("WISP_SHARE_DIR") || "/usr/share/wisp"
-                let scriptPath = shareDir + "/scripts/change_wallpaper.sh"
-                let cmd = ["bash", scriptPath]
-                if (Config.runMatugen) cmd.push("-m")
-                cmd.push(path)
-                window.applyWallpaper(cmd)
+                window.applyWallpaper(window.buildWallpaperCommand(path))
+                // Manual pick resets the countdown so shuffle doesn't fire right after
+                if (shuffleTimer.running) shuffleTimer.restart()
                 IpcState.themeSwitcher.close()
             }
         }

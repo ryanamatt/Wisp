@@ -7,4 +7,6 @@ SettingsSubSection {
 
     WallpaperDirSetting {}
     RunMatugenSetting {}
+    WallpaperShuffleSetting {}
+    WallpaperShuffleTimeMinSetting {}
 }
