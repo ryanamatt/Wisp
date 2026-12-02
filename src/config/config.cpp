@@ -143,7 +143,7 @@ void exportEnv(const Config &cfg, const std::string &path) {
 
     setenv(wisp::env::kJokesFile, cfg.jokesFile.c_str(), 1);
 
-    setenv(wisp::env::kOSDDuration, std::to_string(cfg.osdDuration).c_str(), 1);
+    setenv(wisp::env::kOSDDurationMs, std::to_string(cfg.osdDurationMs).c_str(), 1);
     setenv(wisp::env::kOSDOrientation, cfg.osdOrientation.c_str(), 1);
     setenv(wisp::env::kOSDScaleSize, std::to_string(cfg.osdScaleSize).c_str(), 1);
 

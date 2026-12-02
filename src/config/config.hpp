@@ -74,7 +74,7 @@ struct Config {
 
     std::string jokesFile = kDefaultJokesFile;
 
-    int osdDuration = kDefaultOSDDuration;
+    int osdDurationMs = kDefaultOSDDurationMs;
     std::string osdOrientation = kDefaultOSDOrientation;
     double osdScaleSize = kDefaultOSDScaleSize;
 
