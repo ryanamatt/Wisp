@@ -76,11 +76,11 @@ info "Installing wisp binary to ${INSTALL_BIN_DIR}"
 mkdir -p "${INSTALL_BIN_DIR}"
 install -m 755 "${BUILT_BIN}" "${INSTALL_BIN_DIR}/wisp"
 
-if [[ -f "${SCRIPT_DIR}/man/wisp.1" ]]; then
+if [[ -f "${SCRIPT_DIR}/docs/wisp.1" ]]; then
     info "Installing man page to ${MAN_DIR}"
     install -Dm 644 "${SCRIPT_DIR}/docs/wisp.1" "${MAN_DIR}/wisp.1"
 else
-    warn "man/wisp.1 not found, skipping manpage install."
+    warn "docs/wisp.1 not found, skipping manpage install."
 fi
 
 if [[ -f "${SCRIPT_DIR}/assets/wisp.svg" ]]; then
