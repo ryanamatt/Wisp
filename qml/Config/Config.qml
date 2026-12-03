@@ -171,8 +171,9 @@ Singleton {
         pendingPackagesNotifyEveryDay = enabled
     }
 
-    function stageBatteryWarnPerc(enabled) {
-        pendingBatteryWarnPerc = enabled
+    function stageBatteryWarnPerc(perc) {
+        if (!isNan(perc)) return
+        pendingBatteryWarnPerc = Math.max(0, Math.min(perc, 100))
     }
 
     function stageBatteryAutoPowerSaver(enabled) {
@@ -198,6 +199,7 @@ Singleton {
     }
 
     function stageOSDScaleSize(size) {
+        if (!isNaN(size)) return
         pendingOSDScaleSize = Math.max(0, Math.min(size, 4.0))
     }
 

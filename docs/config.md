@@ -93,7 +93,7 @@ Whether or not Wisp should change your wallpaper (or shuffle through them) in a 
 
 Default: 10
 
-The length of time in minutes to wait before changing wallpaper if shuffled is enabled. 
+The length of time in minutes to wait before changing wallpaper if shuffled is enabled. Clamped between 0 and 2^31 - 1.
 
 ## packages
 
@@ -115,7 +115,7 @@ Sends a notification about pending package updates once a day.
 
 Default: `30`
 
-The battery percentage at which Wisp warns you that you are running low. Should be a number from 0 to 100.
+The battery percentage at which Wisp warns you that you are running low. Clamped between 0 and 100.
 
 ### battery.autoPowerSaver
 
@@ -129,7 +129,7 @@ Automatically switches to the power saver profile when the battery is low. You c
 
 Default: `2000`
 
-How long a notification toast stays on screen, in milliseconds.
+How long a notification toast stays on screen, in milliseconds. Clamped between 0 and 60000.
 
 ## welcome
 
@@ -145,7 +145,7 @@ Path to the text file the Welcome Section pulls its joke from. Point it at your 
 
 Default: `1000`
 
-How long an On Screen Display stays visible after its value changes, in milliseconds.
+How long an On Screen Display stays visible after its value changes, in milliseconds. Clamped between 0 2^31 - 1.
 
 ### osd.orientation
 
@@ -157,7 +157,7 @@ Which edge of the screen the OSD shows up on. Use `"top"` or `"bottom"`.
 
 Default: `1.0`
 
-A multiplier for the size of the OSD. `1.0` is normal, `1.5` is 50% bigger, `0.75` is a quarter smaller.
+A multiplier for the size of the OSD. `1.0` is normal, `1.5` is 50% bigger, `0.75` is a quarter smaller. Clamped between 0 and 4.0.
 
 ## runner
 
