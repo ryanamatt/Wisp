@@ -7,7 +7,7 @@
   "font": "Noto Sans",
   "weather": {
     "getWeatherFromIp": false,
-    "weatherCity": ""
+    "weatherCity": "",
     "weatherUnit": "celsius"
   },
   "wallpaper": {
@@ -22,13 +22,13 @@
   },
   "battery": {
     "warnPercentage": 30,
-    "autoPowerSaver": true
+    "autoPowerSaver": false
   },
   "notifications": {
     "toastDurationMs": 2000
   },
   "welcome": {
-    "jokesFile": "/home/ryan/.config/wisp/jokes.txt"
+    "jokesFile": "~/.config/wisp/jokes.txt"
   },
   "osd": {
     "durationMs": 1000,

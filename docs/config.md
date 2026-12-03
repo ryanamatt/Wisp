@@ -119,7 +119,7 @@ The battery percentage at which Wisp warns you that you are running low. Should 
 
 ### battery.autoPowerSaver
 
-Default: `true`
+Default: `false`
 
 Automatically switches to the power saver profile when the battery is low. You can still change profiles by hand from the Battery Widget popup.
 
