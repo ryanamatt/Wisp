@@ -28,16 +28,11 @@ BarPopup {
             id: gameModeLayout
             Layout.fillWidth: true
 
-            Image {
-                id: gameModeImage
-
-                source: WispState.gameMode ? Icons.getIcon("ui/gameModeOn") :
-                    Icons.getIcon("ui/gameModeOff")
-                sourceSize.width: width * Screen.devicePixelRatio
-                sourceSize.height: height * Screen.devicePixelRatio
-
-                Layout.preferredWidth: rootLayout.width * 0.2
-                Layout.preferredHeight: width
+            TintedIcon {
+                name: WispState.gameMode ? "ui/gameModeOn" : "ui/gameModeOff"
+                tint: Colors.colors.accent
+                implicitWidth: rootLayout.width * 0.2
+                implicitHeight: width
             }
 
             ToggleButton {
@@ -54,15 +49,11 @@ BarPopup {
             id: idleInhibitLayout
             Layout.fillWidth: true
 
-            Image {
-                id: idleInhibitImage
-                source: WispState.idleInhibit ? Icons.getIcon("ui/coffee") :
-                    Icons.getIcon("ui/moon")
-                sourceSize.width: width * Screen.devicePixelRatio
-                sourceSize.height: height * Screen.devicePixelRatio
-
-                Layout.preferredWidth: rootLayout.width * 0.2
-                Layout.preferredHeight: width
+            TintedIcon {
+                name: WispState.idleInhibit ? "ui/coffee" : "ui/moon"
+                tint: Colors.colors.accent
+                implicitWidth: rootLayout.width * 0.2
+                implicitHeight: width
             }
 
             ToggleButton {
