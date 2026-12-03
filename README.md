@@ -169,6 +169,10 @@ wisp log head 10
 wisp log tail 5
 ```
 
+## Contributing
+
+See [contributing.md](contributing.md) for more information on how to contribute.
+
 ## License
 
 Wisp is licensed under the MIT License.
