@@ -29,7 +29,7 @@ Singleton {
         return path
     }
     readonly property string xdgConfigHome: Quickshell.env("XDG_CONFIG_HOME")
-    readonly property string configDir: xdgConfigHome ? xdgConfigHome + "/wisp" : home + "./config/wisp"
+    readonly property string configDir: xdgConfigHome ? xdgConfigHome + "/wisp" : home + "/.config/wisp"
     readonly property string configPath: Quickshell.env("WISP_CONFIG_PATH")
         || configDir + "config.json"
 
