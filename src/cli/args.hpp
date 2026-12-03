@@ -9,7 +9,7 @@
 
 namespace wisp::cli {
 
-enum class Command { None, Run, Kill, Reload, Status, Log, Ipc, Targets };
+enum class Command { None, Run, Kill, Reload, Status, Log, Ipc, Targets, Doctor };
 
 struct ParsedArgs {
     Command command = Command::None;
