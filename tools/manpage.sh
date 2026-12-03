@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# tools/manpage.sh - generate man/wisp.1 from docs/wisp.1.md using pandoc
+# tools/manpage.sh - generate docs/wisp.1 from docs/wisp.1.md using pandoc
 #
 # Usage:
-#   tools/manpage.sh           Regenerate man/wisp.1
-#   tools/manpage.sh --check   Fail if man/wisp.1 is out of date (for CI/hooks)
+#   tools/manpage.sh           Regenerate docs/wisp.1
+#   tools/manpage.sh --check   Fail if docs/wisp.1 is out of date (for CI/hooks)
 
 set -euo pipefail
 
