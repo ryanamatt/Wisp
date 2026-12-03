@@ -8,6 +8,7 @@ INSTALL_BIN_DIR="${HOME}/.local/bin"
 CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/wisp"
 WISP_SHARE_DIR="/usr/share/wisp"
 ICON_DIR="/usr/share/icons/hicolor/scalable/apps"
+MAN_PAGE="${HOME}/.local/share/man/man1/wisp.1"
 
 PURGE_CONFIG=0
 for arg in "$@"; do
@@ -42,6 +43,13 @@ if [[ -d "${WISP_SHARE_DIR}" ]]; then
     sudo rm -rf "${WISP_SHARE_DIR}"
 else
     info "No ${WISP_SHARE_DIR} directory found, skipping"
+fi
+
+if [[ -f "${MAN_PAGE}" ]]; then
+    info "Removing ${MAN_PAGE}"
+    rm -f "${MAN_PAGE}"
+else
+    info "No man page at ${MAN_PAGE}, skipping"
 fi
 
 if [[ -f "${ICON_DIR}/wisp.svg" ]]; then
