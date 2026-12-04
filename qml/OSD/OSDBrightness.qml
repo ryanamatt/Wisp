@@ -12,7 +12,7 @@ OSDBase {
         function onBrightnessChanged() { root.show() }
     }
 
-    icon: Icons.getIcon("ui/brightness")
+    icon: "ui/brightness"
 
     barValue: Brightness.brightnessPercent
     valueText: Brightness.brightnessPercent + "%"
