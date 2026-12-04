@@ -12,7 +12,7 @@ OSDBase {
         function onCapsLockChanged() { root.show() }
     }
 
-    icon: Brightness.capsLockActive ? Icons.getIcon("keyboard/capsLockOn") : Icons.getIcon("keyboard/capsLockOff")
+    icon: Brightness.capsLockActive ? "keyboard/capsLockOn" : "keyboard/capsLockOff"
 
     showBar: false
     valueText: Brightness.capsLockActive ? "Caps ON" : "Caps OFF"
