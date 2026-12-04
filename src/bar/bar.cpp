@@ -184,13 +184,12 @@ pid_t spawnQuickshell(const std::string &qmlDir, OutputPump &pump) {
         args.push_back(const_cast<char *>(qmlDir.c_str()));
         args.push_back(nullptr);
 
-        wisp::log::debug("exec: quickshell -c " + qmlDir);
-
         execvp("quickshell", args.data());
 
         // Only reached if execvp itself failed.
-        wisp::log::error(std::string("failed to launch quickshell: ") + std::strerror(errno));
-        wisp::log::error("is quickshell installed and on PATH?");
+        const char *msg = "ERROR: failed to launch quickshell\n";
+        ssize_t ignored = write(STDERR_FILENO, msg, std::strlen(msg));
+        (void)ignored;
         _exit(127);
     }
 
@@ -214,7 +213,7 @@ void reapChild(pid_t pid) {
 int runBar(const std::string &qmlDir, const std::string &configPath, const std::string &modulePath,
            const std::string &colorsPath) {
     wisp::log::debug("runBar: qmlDir=" + qmlDir + " configPath=" + configPath +
-                         " modulePath=" + (modulePath.empty() ? "<none>" : modulePath),
+                     " modulePath=" + (modulePath.empty() ? "<none>" : modulePath) +
                      " colorsPath=" + (colorsPath.empty() ? "<none>" : colorsPath));
 
     const std::filesystem::path shellQml = std::filesystem::path(qmlDir) / "shell.qml";
@@ -327,6 +326,7 @@ int runBar(const std::string &qmlDir, const std::string &configPath, const std::
                 wisp::log::info("quickshell exited normally");
             } else {
                 wisp::log::warning("quickshell exited with code " + std::to_string(exitCode));
+                if (exitCode == 127) wisp::log::error("is quickshell installed and on PATH?");
             }
         } else if (WIFSIGNALED(status)) {
             exitCode = 128 + WTERMSIG(status);
