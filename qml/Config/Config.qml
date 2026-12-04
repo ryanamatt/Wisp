@@ -18,6 +18,19 @@ Singleton {
         return fallback
     }
 
+    function envInt(name, fallback) {
+        const v = parseInt(Quickshell.env(name))
+        if (isNaN(v)) return fallback
+        return v
+    }
+
+    function envFloat(name, fallback) {
+        const v = parseFloat(Quickshell.env(name))
+        if (isNaN(v)) return fallback
+        return v
+
+    }
+
     readonly property string home: Quickshell.env("HOME")
 
     // Expands a leading "~" (bare, or followed by "/") to $HOME. Anything
@@ -60,7 +73,7 @@ Singleton {
     property bool shuffleWallpaper: envBool("WISP_WALLPAPER_SHUFFLE", false);
     property bool pendingShuffleWallpaper: shuffleWallpaper
 
-    property int shuffleWallpaperTimeMin: parseInt(Quickshell.env("WISP_WALLPAPER_SHUFFLE_TIME")) || 10
+    property int shuffleWallpaperTimeMin: envInt("WISP_WALLPAPER_SHUFFLE_TIME", 10)
     property int pendingShuffleWallpaperTimeMin: shuffleWallpaperTimeMin
 
     property bool packagesNotifyOnStartUp: envBool("WISP_PACKAGES_NOTIFY_ON_STARTUP", false)
@@ -69,25 +82,25 @@ Singleton {
     property bool packagesNotifyEveryDay: envBool("WISP_PACKAGES_NOTIFY_EVERY_DAY", false)
     property bool pendingPackagesNotifyEveryDay: packagesNotifyEveryDay
 
-    property int batteryWarnPerc: parseInt(Quickshell.env("WISP_BATTERY_WARN_PERC")) || 30
+    property int batteryWarnPerc: envInt("WISP_BATTERY_WARN_PERC", 30)
     property int pendingBatteryWarnPerc: batteryWarnPerc
 
     property bool batteryAutoPowerSaver: envBool("WISP_BATTERY_AUTO_POWER_SAVER", false)
     property bool pendingBatteryAutoPowerSaver: batteryAutoPowerSaver
 
-    property int notificationToastMs: parseInt(Quickshell.env("WISP_NOTIFICATION_TOAST_MS")) || 2000
+    property int notificationToastMs: envInt("WISP_NOTIFICATION_TOAST_MS", 2000)
     property int pendingNotificationToastMs: notificationToastMs
 
     property string jokesFilePath: expandPath(Quickshell.env("WISP_JOKES_FILE") || configDir + "/jokes.txt")
     property string pendingJokesFilePath: jokesFilePath
 
-    property int osdDurationMs: parseInt(Quickshell.env("WISP_OSD_DURATION")) || 1000
+    property int osdDurationMs: envInt("WISP_OSD_DURATION", 1000)
     property int pendingOSDDurationMs: osdDurationMs
 
     property string osdOrientation: Quickshell.env("WISP_OSD_ORIENTATION") || "bottom"
     property string pendingOSDOrientation: osdOrientation
 
-    property double osdScaleSize: parseFloat(Quickshell.env("WISP_OSD_SCALE_SIZE")) || 1.0;
+    property double osdScaleSize: envFloat("WISP_OSD_SCALE_SIZE", 1.0)
     property double pendingOSDScaleSize: osdScaleSize
 
     // Empty means "use the system default browser" (xdg-open).
