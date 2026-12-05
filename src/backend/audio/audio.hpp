@@ -84,8 +84,8 @@ signals:
 
 private slots:
     void poll();
-    void writeSinkVolume();
-    void writeSourceVolume();
+    void writeSinkVolume() const;
+    void writeSourceVolume() const;
     void onCavaReadyRead();
 
 private:
@@ -98,8 +98,8 @@ private:
 
     // Polls a single node (sink or source), updating the target state and reporting whether anything actually
     // changed so the caller only emits when needed.
-    void pollNode(const QString &nodeAlias, bool *hasNode, bool *mutedOut, qreal *volumeOut, bool *changedOut);
-    void writeMute(const QString &nodeAlias, bool muted);
+    static void pollNode(const QString &nodeAlias, bool *hasNode, bool *mutedOut, qreal *volumeOut, bool *changedOut);
+    static void writeMute(const QString &nodeAlias, bool muted);
 
     QTimer m_pollTimer;
     QTimer m_sinkWriteDebounce;
