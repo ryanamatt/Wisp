@@ -129,12 +129,12 @@ void Brightness::onBacklightFileChanged(const QString &path) {
     refreshBrightness();
 }
 
-void Brightness::setBrightness(qreal v) {
+void Brightness::setBrightness(qreal val) {
     if (!m_hasBacklight) return;
 
-    v = std::clamp(v, 0.0, 1.0);
-    m_brightnessPercent = static_cast<int>(std::lround(v * 100.0));
-    m_pendingRawBrightness = static_cast<int>(std::lround(v * static_cast<double>(m_backlightMaxRaw)));
+    val = std::clamp(val, 0.0, 1.0);
+    m_brightnessPercent = static_cast<int>(std::lround(val * 100.0));
+    m_pendingRawBrightness = static_cast<int>(std::lround(val * static_cast<double>(m_backlightMaxRaw)));
     emit brightnessChanged();
 
     m_brightnessWriteDebounce.start();
@@ -155,8 +155,8 @@ void Brightness::toggleNightlight() {
     applyNightlight();
 }
 
-void Brightness::setNightlightWarmth(qreal v) {
-    m_nightlightWarmth = std::clamp(v, 0.0, 1.0);
+void Brightness::setNightlightWarmth(qreal val) {
+    m_nightlightWarmth = std::clamp(val, 0.0, 1.0);
     emit nightlightChanged();
     if (m_nightlightEnabled) m_nightlightWriteDebounce.start();
 }
@@ -213,10 +213,10 @@ int Brightness::keyboardBacklightValue() const {
     return static_cast<int>(std::lround(m_keyboardValue * static_cast<double>(m_keyboardMaxRaw)));
 }
 
-void Brightness::updateKeyboardBacklightValue(qreal v) {
+void Brightness::updateKeyboardBacklightValue(qreal val) {
     if (!m_hasKeyboardBacklight) return;
 
-    m_keyboardValue = std::clamp(v, 0.0, 1.0);
+    m_keyboardValue = std::clamp(val, 0.0, 1.0);
     emit keyboardBacklightChanged();
     m_keyboardWriteDebounce.start();
 }
