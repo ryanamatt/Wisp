@@ -83,7 +83,7 @@ void Brightness::detectBacklightDevice() {
         int maxRaw = 0;
         if (!readIntFile(devicePath + "/max_brightness", &maxRaw) || maxRaw <= 0) continue;
 
-        m_backlightPath = devicePath;
+        m_backlightPath = std::move(devicePath);
         m_backlightMaxRaw = maxRaw;
         m_hasBacklight = true;
         break;
@@ -146,7 +146,7 @@ void Brightness::writeBrightness() {
 }
 
 int Brightness::currentKelvin() const {
-    return static_cast<int>(std::lround(kMaxKelvin - m_nightlightWarmth * (kMaxKelvin - kMinKelvin)));
+    return static_cast<int>(std::lround(kMaxKelvin - (m_nightlightWarmth * (kMaxKelvin - kMinKelvin))));
 }
 
 void Brightness::toggleNightlight() {
@@ -161,7 +161,7 @@ void Brightness::setNightlightWarmth(qreal v) {
     if (m_nightlightEnabled) m_nightlightWriteDebounce.start();
 }
 
-void Brightness::applyNightlight() {
+void Brightness::applyNightlight() const {
     if (m_nightlightEnabled) {
         QProcess::startDetached("hyprctl", {"hyprsunset", "temperature", QString::number(currentKelvin())});
     } else {
@@ -184,7 +184,7 @@ void Brightness::detectKeyboardBacklightDevice() {
         int maxRaw = 0;
         if (!readIntFile(devicePath + "/max_brightness", &maxRaw) || maxRaw <= 0) continue;
 
-        m_keyboardPath = devicePath;
+        m_keyboardPath = std::move(devicePath);
         m_keyboardMaxRaw = maxRaw;
         m_hasKeyboardBacklight = true;
         break;
@@ -240,7 +240,7 @@ void Brightness::detectCapsLockDevice() {
         int val = 0;
         if (!readIntFile(devicePath + "/brightness", &val)) continue;
 
-        m_capsLockPath = devicePath;
+        m_capsLockPath = std::move(devicePath);
         m_hasCapsLock = true;
         break;
     }
@@ -290,7 +290,7 @@ void Brightness::detectNumLockDevice() {
         int val = 0;
         if (!readIntFile(devicePath + "/brightness", &val)) continue;
 
-        m_numLockPath = devicePath;
+        m_numLockPath = std::move(devicePath);
         m_hasNumLock = true;
         break;
     }
