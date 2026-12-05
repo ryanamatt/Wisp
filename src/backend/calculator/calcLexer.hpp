@@ -4,18 +4,28 @@
 
 #pragma once
 
+#include <cstdint>
+#include <exception>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace wisp::calc {
 
-struct ParseError {
+struct ParseError : std::exception {
+    ParseError(std::string msg, int position) : message(std::move(msg)), pos(position) {
+    }
+
+    [[nodiscard]] const char *what() const noexcept override {
+        return message.c_str();
+    }
+
     std::string message;
     int pos = 0; // char index into the original text
 };
 
-enum class TokenType {
+enum class TokenType : std::uint8_t {
     Number, // also used for the constants pi and e
     X,
     Y,

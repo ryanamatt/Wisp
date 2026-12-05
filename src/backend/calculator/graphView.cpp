@@ -40,8 +40,12 @@ GraphView::GraphView(QQuickItem *parent) : QQuickItem(parent) {
 // --- Functions list ---
 
 QQmlListProperty<GraphFunction> GraphView::functions() {
-    return QQmlListProperty<GraphFunction>(this, this, &GraphView::functionAppend, &GraphView::functionCount,
-                                           &GraphView::functionAt, &GraphView::functionClear);
+    return QQmlListProperty<GraphFunction>{this,
+                                           this,
+                                           &GraphView::functionAppend,
+                                           &GraphView::functionCount,
+                                           &GraphView::functionAt,
+                                           &GraphView::functionClear};
 }
 
 qsizetype GraphView::functionCount(QQmlListProperty<GraphFunction> *list) {
@@ -67,11 +71,11 @@ void GraphView::functionClear(QQmlListProperty<GraphFunction> *list) {
 }
 
 void GraphView::addFunction(GraphFunction *fn) {
-    if (!fn || m_functions.contains(fn)) return;
+    if (fn == nullptr || m_functions.contains(fn)) return;
 
     m_functions.append(fn);
-    connect(fn, &GraphFunction::changed, this, [this]() { update(); });
-    connect(fn, &QObject::destroyed, this, [this]() {
+    connect(fn, &GraphFunction::changed, this, [this] { update(); });
+    connect(fn, &QObject::destroyed, this, [this] {
         // The QPointer is already null here, so drop the dead entry.
         m_functions.removeIf([](const QPointer<GraphFunction> &p) { return p.isNull(); });
         update();
@@ -82,7 +86,7 @@ void GraphView::addFunction(GraphFunction *fn) {
 }
 
 void GraphView::removeFunction(GraphFunction *fn) {
-    if (!fn) return;
+    if (fn == nullptr) return;
 
     fn->disconnect(this);
     m_functions.removeAll(fn);
@@ -109,7 +113,7 @@ void GraphView::setCenterY(double v) {
     notifyViewport();
 }
 
-void GraphView::setScale(double v) {
+void GraphView::setPixelsPerUnit(double v) {
     if (!std::isfinite(v)) return;
     v = std::clamp(v, kMinScale, kMaxScale);
     if (v == m_scale) return;
@@ -118,16 +122,16 @@ void GraphView::setScale(double v) {
 }
 
 double GraphView::toGraphX(double px) const {
-    return m_centerX + (px - width() / 2.0) / m_scale;
+    return m_centerX + ((px - (width() / 2.0)) / m_scale);
 }
 double GraphView::toGraphY(double py) const {
-    return m_centerY - (py - height() / 2.0) / m_scale;
+    return m_centerY - ((py - (height() / 2.0)) / m_scale);
 }
 double GraphView::toPixelX(double gx) const {
-    return width() / 2.0 + (gx - m_centerX) * m_scale;
+    return (width() / 2.0) + ((gx - m_centerX) * m_scale);
 }
 double GraphView::toPixelY(double gy) const {
-    return height() / 2.0 - (gy - m_centerY) * m_scale;
+    return (height() / 2.0) - ((gy - m_centerY) * m_scale);
 }
 
 double GraphView::xMin() const {
@@ -147,7 +151,14 @@ double GraphView::gridStep() const {
     double raw = 90.0 / m_scale;
     double magnitude = std::pow(10.0, std::floor(std::log10(raw)));
     double m = raw / magnitude;
-    double mult = m < 1.5 ? 1.0 : m < 3.5 ? 2.0 : m < 7.5 ? 5.0 : 10.0;
+    double mult = 10.0;
+    if (m < 1.5) {
+        mult = 1.0;
+    } else if (m < 3.5) {
+        mult = 2.0;
+    } else if (m < 7.5) {
+        mult = 5.0;
+    }
     return mult * magnitude;
 }
 
@@ -182,8 +193,8 @@ void GraphView::zoomAt(double px, double py, double factor) {
     double gx = toGraphX(px);
     double gy = toGraphY(py);
     m_scale = newScale;
-    m_centerX = gx - (px - width() / 2.0) / m_scale;
-    m_centerY = gy + (py - height() / 2.0) / m_scale;
+    m_centerX = gx - ((px - (width() / 2.0)) / m_scale);
+    m_centerY = gy + ((py - (height() / 2.0)) / m_scale);
     notifyViewport();
 }
 
@@ -218,7 +229,7 @@ void GraphView::mouseMoveEvent(QMouseEvent *event) {
     m_lastMouse = pos;
 }
 
-void GraphView::mouseReleaseEvent(QMouseEvent *) {
+void GraphView::mouseReleaseEvent(QMouseEvent * /*event*/) {
     m_dragging = false;
 }
 
@@ -231,7 +242,7 @@ void GraphView::wheelEvent(QWheelEvent *event) {
         event->ignore();
         return;
     }
-    double factor = std::pow(1.0015, (double)event->angleDelta().y());
+    double factor = std::pow(1.0015, static_cast<double>(event->angleDelta().y()));
     zoomAt(event->position().x(), event->position().y(), factor);
     event->accept();
 }
@@ -257,17 +268,22 @@ void GraphView::addQuad(const PixelPoint &a, const PixelPoint &b, std::vector<QS
     double hw = m_lineWidth / 2.0;
 
     // Overlap neighbouring quads by half a pixel so joints have no cracks
-    double ax = a.x - ux * 0.5, ay = a.y - uy * 0.5;
-    double bx = b.x + ux * 0.5, by = b.y + uy * 0.5;
+    double ax = a.x - (ux * 0.5);
+    double ay = a.y - (uy * 0.5);
+    double bx = b.x + (ux * 0.5);
+    double by = b.y + (uy * 0.5);
 
-    float nx = (float)(-uy * hw);
-    float ny = (float)(ux * hw);
+    auto nx = static_cast<float>(-uy * hw);
+    auto ny = static_cast<float>(ux * hw);
 
-    QSGGeometry::Point2D p0, p1, p2, p3;
-    p0.set((float)ax + nx, (float)ay + ny);
-    p1.set((float)ax - nx, (float)ay - ny);
-    p2.set((float)bx + nx, (float)by + ny);
-    p3.set((float)bx - nx, (float)by - ny);
+    QSGGeometry::Point2D p0;
+    QSGGeometry::Point2D p1;
+    QSGGeometry::Point2D p2;
+    QSGGeometry::Point2D p3;
+    p0.set(static_cast<float>(ax) + nx, static_cast<float>(ay) + ny);
+    p1.set(static_cast<float>(ax) - nx, static_cast<float>(ay) - ny);
+    p2.set(static_cast<float>(bx) + nx, static_cast<float>(by) + ny);
+    p3.set(static_cast<float>(bx) - nx, static_cast<float>(by) - ny);
 
     out.push_back(p0);
     out.push_back(p1);
@@ -302,12 +318,12 @@ void GraphView::addSegment(const wisp::calc::Expression &expr, const PixelPoint 
 }
 
 void GraphView::buildCurve(const wisp::calc::Expression &expr, std::vector<QSGGeometry::Point2D> &out) const {
-    int w = (int)std::ceil(width());
+    int w = static_cast<int>(std::ceil(width()));
     if (w < 1) return;
 
     PixelPoint prev = samplePoint(expr, 0.0);
     for (int px = 1; px <= w; px++) {
-        PixelPoint next = samplePoint(expr, (double)px);
+        PixelPoint next = samplePoint(expr, static_cast<double>(px));
         addSegment(expr, prev, next, 0, out);
         prev = next;
     }
@@ -315,8 +331,8 @@ void GraphView::buildCurve(const wisp::calc::Expression &expr, std::vector<QSGGe
 
 // --- scene graph ---
 
-QSGNode *GraphView::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *) {
-    QSGNode *root = oldNode ? oldNode : new QSGNode;
+QSGNode *GraphView::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData * /*unused*/) {
+    QSGNode *root = oldNode != nullptr ? oldNode : new QSGNode;
 
     struct Drawable {
         std::shared_ptr<const wisp::calc::Equation> equation;
@@ -331,8 +347,13 @@ QSGNode *GraphView::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *) {
     }
 
     // One geometry node per drawable curve, reused between frames.
-    const int needed = (int)drawables.size();
-    while (root->childCount() > needed) delete root->lastChild();
+    const int needed = static_cast<int>(drawables.size());
+    while (root->childCount() > needed) {
+        QSGNode *last = root->lastChild();
+        root->removeChildNode(last);
+        delete last;
+    }
+
     while (root->childCount() < needed) {
         auto *node = new QSGGeometryNode;
 
@@ -349,17 +370,17 @@ QSGNode *GraphView::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *) {
 
     std::vector<QSGGeometry::Point2D> vertices;
     int i = 0;
-    for (QSGNode *child = root->firstChild(); child; child = child->nextSibling(), ++i) {
+    for (QSGNode *child = root->firstChild(); child != nullptr; child = child->nextSibling(), ++i) {
         auto *node = static_cast<QSGGeometryNode *>(child);
 
         vertices.clear();
-        buildCurve(drawables[(size_t)i].equation->lhs, vertices);
+        buildCurve(drawables[static_cast<size_t>(i)].equation->lhs, vertices);
 
         QSGGeometry *geometry = node->geometry();
-        geometry->allocate((int)vertices.size());
+        geometry->allocate(static_cast<int>(vertices.size()));
         if (!vertices.empty()) { std::copy(vertices.begin(), vertices.end(), geometry->vertexDataAsPoint2D()); }
 
-        static_cast<QSGFlatColorMaterial *>(node->material())->setColor(drawables[(size_t)i].color);
+        static_cast<QSGFlatColorMaterial *>(node->material())->setColor(drawables[static_cast<size_t>(i)].color);
         node->markDirty(QSGNode::DirtyGeometry | QSGNode::DirtyMaterial);
     }
 
