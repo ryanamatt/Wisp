@@ -101,7 +101,7 @@ private:
     };
 
     // Starts `bash -c <script>` on the given process unless it is already running.
-    void startProbe(QProcess *proc, const QString &script);
+    static void startProbe(QProcess *proc, const QString &script);
 
     void onSystemFinished();
     void onRazerFinished();
