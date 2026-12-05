@@ -58,6 +58,11 @@ log *args:
 format check="":
     ./tools/format.sh {{ check }}
 
+# Run Clang Tidy
+[group('quality')]
+lint: build
+    clang-tidy -p build $(find src -name '*.cpp')
+
 # Verify dev tools and runtime dependencies are installed
 [group('quality')]
 doctor:
