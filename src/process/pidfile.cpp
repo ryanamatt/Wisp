@@ -3,10 +3,13 @@
 #include "process/pidfile.hpp"
 
 #include <cctype>
+#include <charconv>
+#include <csignal>
 #include <cstdlib>
 #include <dirent.h>
+#include <filesystem>
 #include <fstream>
-#include <signal.h>
+#include <limits>
 #include <unistd.h>
 
 #include "logging/log.hpp"
@@ -15,6 +18,13 @@
 namespace wisp::process {
 
 namespace {
+
+// Value of an environment variable, or nullopt if it is unset or empty.
+std::optional<std::string> nonEmptyEnv(const char *name) {
+    const char *value = std::getenv(name);
+    if (value == nullptr || *value == '\0') return std::nullopt;
+    return std::string(value);
+}
 
 // Reads /proc/<pid>/comm and checks whether it's "wisp". This guards
 // against a stale pidfile whose pid has since been recycled by an
@@ -31,7 +41,7 @@ bool isProcessNamedWisp(pid_t pid) {
 // in case the pidfile is missing or stale.
 std::optional<pid_t> scanProcForWisp() {
     DIR *proc = opendir("/proc");
-    if (!proc) return std::nullopt;
+    if (proc == nullptr) return std::nullopt;
 
     const pid_t self = getpid();
     const pid_t parent = getppid();
@@ -39,9 +49,20 @@ std::optional<pid_t> scanProcForWisp() {
 
     while (dirent *entry = readdir(proc)) {
         const std::string name = entry->d_name;
-        if (name.empty() || !std::isdigit(static_cast<unsigned char>(name[0]))) continue;
+        if (name.empty() || std::isdigit(static_cast<unsigned char>(name[0])) == 0) continue;
 
-        pid_t candidate = std::atoi(name.c_str());
+        long long parsed = 0;
+        const char *begin = name.data();
+        const char *end = begin + name.size();
+        const auto [ptr, ec] = std::from_chars(begin, end, parsed);
+
+        if (ec != std::errc{} || ptr != end || parsed <= 0 ||
+            parsed > static_cast<long long>(std::numeric_limits<pid_t>::max())) {
+            continue;
+        }
+
+        const auto candidate = static_cast<pid_t>(parsed);
+
         if (candidate == self) continue;
         // Also skip the parent: with `-d` it is the pre-fork copy of this process,
         // which may still be exiting or waitng
@@ -60,9 +81,7 @@ std::optional<pid_t> scanProcForWisp() {
 } // namespace
 
 std::filesystem::path runtimeDir() {
-    if (const char *xdgRuntime = std::getenv("XDG_RUNTIME_DIR"); xdgRuntime && *xdgRuntime) {
-        return std::filesystem::path(xdgRuntime) / "wisp";
-    }
+    if (const auto xdgRuntime = nonEmptyEnv("XDG_RUNTIME_DIR")) { return std::filesystem::path(*xdgRuntime) / "wisp"; }
     return std::filesystem::temp_directory_path() / "wisp";
 }
 
