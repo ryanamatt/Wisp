@@ -20,8 +20,8 @@ constexpr const char *kSourceAlias = "@DEFAULT_AUDIO_SOURCE@";
 //   "Volume: 0.45"
 //   "Volume: 0.45 [MUTED]"
 bool parseVolumeLine(const QString &output, qreal *volumeOut, bool *mutedOut) {
-    static const QRegularExpression re(R"(Volume:\s*([0-9.]+)(\s*\[MUTED\])?)");
-    const QRegularExpressionMatch match = re.match(output);
+    static const QRegularExpression volumePattern(R"(Volume:\s*([0-9.]+)(\s*\[MUTED\])?)");
+    const QRegularExpressionMatch match = volumePattern.match(output);
     if (!match.hasMatch()) return false;
 
     *volumeOut = match.captured(1).toDouble();
@@ -43,9 +43,9 @@ QList<int> parseCavaLine(const QByteArray &line, int maxRange) {
     const QStringList parts = text.split(";", Qt::SkipEmptyParts);
     values.reserve(parts.size());
     for (const QString &part : parts) {
-        bool ok = false;
-        const int v = part.toInt(&ok);
-        if (ok) values.append(std::clamp(v, 0, maxRange));
+        bool parsed = false;
+        const int barLevel = part.toInt(&parsed);
+        if (parsed) values.append(std::clamp(barLevel, 0, maxRange));
     }
     return values;
 }
@@ -97,12 +97,13 @@ void Audio::pollNode(const QString &nodeAlias, bool *hasNode, bool *mutedOut, qr
 
     qreal volume = 0.0;
     bool muted = false;
-    const bool ok = parseVolumeLine(output, &volume, &muted);
+    const bool parsedOk = parseVolumeLine(output, &volume, &muted);
 
-    *changedOut = (*hasNode != ok) || (ok && (muted != *mutedOut || !qFuzzyCompare(volume + 1.0, *volumeOut + 1.0)));
+    *changedOut = (*hasNode != parsedOk) ||
+                  (parsedOk && (muted != *mutedOut || !qFuzzyCompare(volume + 1.0, *volumeOut + 1.0)));
 
-    *hasNode = ok;
-    if (ok) {
+    *hasNode = parsedOk;
+    if (parsedOk) {
         *mutedOut = muted;
         *volumeOut = volume;
     }
@@ -118,10 +119,10 @@ void Audio::poll() {
     if (sourceChangedFlag) emit sourceChanged();
 }
 
-void Audio::setSinkVolume(qreal v) {
+void Audio::setSinkVolume(qreal volume) {
     if (!m_hasSink) return;
 
-    m_sinkVolume = std::clamp(v, 0.0, 1.0);
+    m_sinkVolume = std::clamp(volume, 0.0, 1.0);
     m_pendingSinkVolume = m_sinkVolume;
     emit sinkChanged();
 
@@ -140,10 +141,10 @@ void Audio::toggleSinkMute() {
     writeMute(kSinkAlias, m_sinkMuted);
 }
 
-void Audio::setSourceVolume(qreal v) {
+void Audio::setSourceVolume(qreal volume) {
     if (!m_hasSource) return;
 
-    m_sourceVolume = std::clamp(v, 0.0, 1.0);
+    m_sourceVolume = std::clamp(volume, 0.0, 1.0);
     m_pendingSourceVolume = m_sourceVolume;
     emit sourceChanged();
 
