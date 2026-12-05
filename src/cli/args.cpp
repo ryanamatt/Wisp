@@ -2,8 +2,12 @@
 
 #include "cli/args.hpp"
 
+#include <array>
+#include <exception>
 #include <filesystem>
 #include <iostream>
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "config/config.hpp"
@@ -22,6 +26,170 @@ std::string absolutePath(const std::string &p) {
     std::error_code ec;
     auto abs = std::filesystem::absolute(p, ec);
     return ec ? p : abs.lexically_normal().string();
+}
+
+enum class Outcome : std::uint8_t {
+    Unmatched, // not this handler's argument, try the next one
+    Handled,   // consumed, keep parsing
+    Stop,      // parsed.earlyExit is set, stop parsing
+};
+
+// Cursor over the arg list plus the result being built
+struct ParsedState {
+    ParsedArgs &parsed;
+    const std::vector<std::string> &args;
+    const char *argv0;
+    size_t index = 0;
+
+    [[nodiscard]] std::string current() const {
+        return args[index];
+    }
+    [[nodiscard]] bool hasNext() const {
+        return index + 1 < args.size();
+    }
+    const std::string &next() {
+        return args[++index];
+    }
+};
+
+Outcome stopWith(ParsedState &state, int exitCode) {
+    state.parsed.earlyExit = exitCode;
+    return Outcome::Stop;
+}
+
+Outcome fail(ParsedState &state, const std::string &message) {
+    std::cerr << "wisp: " << message << "\n";
+    return stopWith(state, 1);
+}
+
+struct PathOption {
+    const char *flag;
+    std::string ParsedArgs::*field;
+    const char *kind; // used in the "requires a <kind> argument" error
+};
+
+constexpr std::array kPathOptions{
+    PathOption{"-f", &ParsedArgs::qmlDir, "directory"},
+    PathOption{"-c", &ParsedArgs::configPath, "file"},
+    PathOption{"-C", &ParsedArgs::colorsPath, "file"},
+    PathOption{"-m", &ParsedArgs::modulePath, "directory"},
+};
+
+struct NamedCommand {
+    const char *name;
+    Command command;
+};
+
+constexpr std::array kSimpleCommands{
+    NamedCommand{"run", Command::Run},       NamedCommand{"kill", Command::Kill},
+    NamedCommand{"reload", Command::Reload}, NamedCommand{"status", Command::Status},
+    NamedCommand{"doctor", Command::Doctor}, NamedCommand{"targets", Command::Targets},
+};
+
+std::optional<LogCommand> logSubcommand(const std::string &name) {
+    if (name == "head") return LogCommand::Head;
+    if (name == "tail") return LogCommand::Tail;
+    if (name == "clear") return LogCommand::Clear;
+    return std::nullopt;
+}
+
+std::optional<int> parseCount(const std::string &text) {
+    try {
+        size_t consumed = 0;
+        const int n = std::stoi(text, &consumed);
+        if (consumed != text.size() || n < 0) return std::nullopt;
+        return n;
+    } catch (const std::exception &) { return std::nullopt; }
+}
+
+Outcome handleSimpleFlag(ParsedState &state) {
+    const std::string &arg = state.current();
+    if (arg == "-h" || arg == "--help") {
+        printUsage(state.argv0);
+        return stopWith(state, 0);
+    }
+    if (arg == "-v" || arg == "--version") {
+        printVersion();
+        return stopWith(state, 0);
+    }
+    if (arg == "-d" || arg == "--disown") {
+        state.parsed.disown = true;
+        return Outcome::Handled;
+    }
+    return Outcome::Unmatched;
+}
+
+Outcome handlePathOption(ParsedState &state) {
+    const std::string &arg = state.current();
+    for (const PathOption &option : kPathOptions) {
+        if (arg != option.flag) continue;
+        if (!state.hasNext()) return fail(state, arg + " requires a " + option.kind + " argument");
+        state.parsed.*option.field = absolutePath(state.next());
+        return Outcome::Handled;
+    }
+    return Outcome::Unmatched;
+}
+
+Outcome handleSimpleCommand(ParsedState &state) {
+    const std::string &arg = state.current();
+    for (const NamedCommand &entry : kSimpleCommands) {
+        if (arg != entry.name) continue;
+        state.parsed.command = entry.command;
+        return Outcome::Handled;
+    }
+    return Outcome::Unmatched;
+}
+
+Outcome handleLog(ParsedState &state) {
+    if (state.current() != "log") return Outcome::Unmatched;
+
+    state.parsed.command = Command::Log;
+    state.parsed.logCommand = LogCommand::Tail;
+    if (!state.hasNext()) return Outcome::Handled;
+
+    const std::string &logArg = state.next();
+    const std::optional<LogCommand> sub = logSubcommand(logArg);
+    if (!sub) return fail(state, "unknown log argument '" + logArg + "'");
+    state.parsed.logCommand = *sub;
+    if (!state.hasNext()) return Outcome::Handled;
+
+    const std::string &countArg = state.next();
+    const std::optional<int> count = parseCount(countArg);
+    if (!count) return fail(state, "invalid number for log count '" + countArg + "'");
+    state.parsed.logNum = *count;
+    return Outcome::Handled;
+}
+
+Outcome handleIpc(ParsedState &state) {
+    const std::string &arg = state.current();
+    if (arg == "lock") {
+        state.parsed.command = Command::Ipc;
+        state.parsed.ipcTarget = "lock";
+        state.parsed.ipcAction = "lock";
+        return Outcome::Handled;
+    }
+    if (arg != "open" && arg != "close" && arg != "toggle") return Outcome::Unmatched;
+
+    state.parsed.command = Command::Ipc;
+    state.parsed.ipcAction = arg;
+    if (!state.hasNext()) return fail(state, "'" + arg + "' requires a target, e.g. `wisp " + arg + " themeSwitcher`");
+    state.parsed.ipcTarget = state.next();
+    return Outcome::Handled;
+}
+
+using Handler = Outcome (*)(ParsedState &);
+
+constexpr std::array kHandlers{
+    Handler{handleSimpleFlag}, Handler{handlePathOption}, Handler{handleSimpleCommand},
+    Handler{handleLog},        Handler{handleIpc},
+};
+
+Outcome handleArg(ParsedState &state) {
+    for (const Handler handler : kHandlers) {
+        const Outcome outcome = handler(state);
+        if (outcome != Outcome::Unmatched) return outcome;
+    }
+    return Outcome::Unmatched;
 }
 
 } // namespace
@@ -79,146 +247,24 @@ void printVersion() {
               << "Keep following the strange light\n";
 }
 
-ParsedArgs parse(int argc, char *argv[]) {
+ParsedArgs parse(int argc, char **argv) {
     ParsedArgs parsed;
     parsed.qmlDir = WISP_DEFAULT_QML_DIR;
     parsed.configPath = wisp::config::defaultPath();
     parsed.colorsPath = wisp::config::defaultColorsPath();
 
     std::vector<std::string> args(argv + 1, argv + argc);
+    ParsedState state{parsed, args, argv[0]};
 
     for (size_t i = 0; i < args.size(); ++i) {
-        const std::string &arg = args[i];
-
-        if (arg == "-h" || arg == "--help") {
+        const Outcome outcome = handleArg(state);
+        if (outcome == Outcome::Stop) return parsed;
+        if (outcome == Outcome::Unmatched) {
+            std::cerr << "wisp: unrecognized argument '" << state.current() << "'\n\n";
             printUsage(argv[0]);
-            parsed.earlyExit = 0;
+            parsed.earlyExit = 1;
             return parsed;
         }
-        if (arg == "-v" || arg == "--version") {
-            printVersion();
-            parsed.earlyExit = 0;
-            return parsed;
-        }
-        if (arg == "-d" || arg == "--disown") {
-            parsed.disown = true;
-            continue;
-        }
-        if (arg == "-f") {
-            if (i + 1 >= args.size()) {
-                std::cerr << "wisp: " << arg << " requires a directory argument\n";
-                parsed.earlyExit = 1;
-                return parsed;
-            }
-            parsed.qmlDir = absolutePath(args[++i]);
-            continue;
-        }
-        if (arg == "-c") {
-            if (i + 1 >= args.size()) {
-                std::cerr << "wisp: " << arg << " requires a file argument\n";
-                parsed.earlyExit = 1;
-                return parsed;
-            }
-            parsed.configPath = absolutePath(args[++i]);
-            continue;
-        }
-        if (arg == "-C") {
-            if (i + 1 >= args.size()) {
-                std::cerr << "wisp: " << arg << " requires a file argument\n";
-                parsed.earlyExit = 1;
-                return parsed;
-            }
-            parsed.colorsPath = absolutePath(args[++i]);
-            continue;
-        }
-        if (arg == "-m") {
-            if (i + 1 >= args.size()) {
-                std::cerr << "wisp: " << arg << " requires a directory argument\n";
-                parsed.earlyExit = 1;
-                return parsed;
-            }
-            parsed.modulePath = absolutePath(args[++i]);
-            continue;
-        }
-        if (arg == "run") {
-            parsed.command = Command::Run;
-            continue;
-        }
-        if (arg == "kill") {
-            parsed.command = Command::Kill;
-            continue;
-        }
-        if (arg == "reload") {
-            parsed.command = Command::Reload;
-            continue;
-        }
-        if (arg == "status") {
-            parsed.command = Command::Status;
-            continue;
-        }
-        if (arg == "doctor") {
-            parsed.command = Command::Doctor;
-            continue;
-        }
-        if (arg == "log") {
-            parsed.command = Command::Log;
-            parsed.logCommand = LogCommand::Tail;
-            if (i + 1 < args.size()) {
-                std::string logArg = args[++i];
-                if (logArg == "head")
-                    parsed.logCommand = LogCommand::Head;
-                else if (logArg == "tail")
-                    parsed.logCommand = LogCommand::Tail;
-                else if (logArg == "clear")
-                    parsed.logCommand = LogCommand::Clear;
-                else {
-                    std::cerr << "wisp: unknown log argument '" << logArg << "'\n";
-                    parsed.earlyExit = 1;
-                    return parsed;
-                }
-
-                if (i + 1 < args.size()) {
-                    std::string logNumArg = args[++i];
-                    try {
-                        size_t consumed = 0;
-                        int n = std::stoi(logNumArg, &consumed);
-                        if (consumed != logNumArg.size() || n < 0) throw std::invalid_argument(logNumArg);
-                        parsed.logNum = n;
-                    } catch (const std::exception &e) {
-                        std::cerr << "wisp: invalid number for log count '" << logNumArg << "'\n";
-                        parsed.earlyExit = 1;
-                        return parsed;
-                    }
-                }
-            }
-            continue;
-        }
-        if (arg == "targets") {
-            parsed.command = Command::Targets;
-            continue;
-        }
-        if (arg == "lock") {
-            parsed.command = Command::Ipc;
-            parsed.ipcTarget = "lock";
-            parsed.ipcAction = "lock";
-            continue;
-        }
-        if (arg == "open" || arg == "close" || arg == "toggle") {
-            parsed.command = Command::Ipc;
-            parsed.ipcAction = arg;
-            if (i + 1 >= args.size()) {
-                std::cerr << "wisp: '" << arg << "' requires a target, e.g. `wisp " << arg << " themeSwitcher`\n";
-                parsed.earlyExit = 1;
-                return parsed;
-            }
-            parsed.ipcTarget = args[++i];
-            continue;
-        }
-
-        std::cerr << "wisp: unrecognized argument '" << arg << "'\n\n";
-        printUsage(argv[0]);
-        parsed.earlyExit = 1;
-        return parsed;
     }
 
     return parsed;
