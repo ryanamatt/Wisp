@@ -32,7 +32,7 @@ bool parseVolumeLine(const QString &output, qreal *volumeOut, bool *mutedOut) {
 QString runWpctl(const QStringList &args) {
     QProcess proc;
     proc.start("wpctl", args);
-    if (!proc.waitForFinished(1000)) return QString();
+    if (!proc.waitForFinished(1000)) return QString{};
     return QString::fromUtf8(proc.readAllStandardOutput());
 }
 
@@ -128,7 +128,7 @@ void Audio::setSinkVolume(qreal v) {
     m_sinkWriteDebounce.start();
 }
 
-void Audio::writeSinkVolume() {
+void Audio::writeSinkVolume() const {
     if (!m_hasSink) return;
     QProcess::startDetached("wpctl", {"set-volume", kSinkAlias, QString::number(m_pendingSinkVolume, 'f', 4)});
 }
@@ -150,7 +150,7 @@ void Audio::setSourceVolume(qreal v) {
     m_sourceWriteDebounce.start();
 }
 
-void Audio::writeSourceVolume() {
+void Audio::writeSourceVolume() const {
     if (!m_hasSource) return;
     QProcess::startDetached("wpctl", {"set-volume", kSourceAlias, QString::number(m_pendingSourceVolume, 'f', 4)});
 }
@@ -204,7 +204,7 @@ void Audio::onCavaReadyRead() {
 
     if (latest.isEmpty()) return;
 
-    m_cavaBars = latest;
+    m_cavaBars = std::move(latest);
     if (m_cavaFailed) m_cavaFailed = false;
     emit cavaChanged();
 }

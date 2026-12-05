@@ -73,7 +73,15 @@ else
     fi
 fi
 
-args=(--header-filter='^(src)/.*' --exclude-header-filter='third_party/.*' -p "${BUILD_DIR}" --quiet)
+# GCC-built compile databases can carry flags clang does not know
+# (e.g. Qt on Arch adds -mno-direct-extern-access). Lint against a
+# filtered copy so the real build directory is left untouched.
+tidy_db="$(mktemp -d)"
+trap 'rm -rf "${tidy_db}"' EXIT
+sed 's/ -mno-direct-extern-access//g' \
+    "${BUILD_DIR}/compile_commands.json" > "${tidy_db}/compile_commands.json"
+
+args=(--header-filter='^(src)/.*' --exclude-header-filter='third_party/.*' -p "${tidy_db}" --quiet)
 if [[ "${CHECK}" -eq 1 ]]; then
     # clang-tidy exits 0 on plain warnings; this makes them fail the run.
     args+=(--warnings-as-errors='*')
