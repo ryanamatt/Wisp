@@ -35,12 +35,12 @@ class Calendar : public QObject {
 public:
     explicit Calendar(QObject *parent = nullptr);
 
-    QString displayedMonthName() const;
-    QVariantList monthDays() const;
-    QVariantList upcomingEvents() const;
-    bool loading() const;
-    QString error() const;
-    bool isCurrentMonth() const;
+    [[nodiscard]] QString displayedMonthName() const;
+    [[nodiscard]] QVariantList monthDays() const;
+    [[nodiscard]] QVariantList upcomingEvents() const;
+    [[nodiscard]] bool loading() const;
+    [[nodiscard]] QString error() const;
+    [[nodiscard]] bool isCurrentMonth() const;
 
     // Navigate the grid. Only re-fetches the month's events, not upcoming.
     Q_INVOKABLE void nextMonth();
@@ -65,7 +65,7 @@ private:
         QString endTime;
         QString title;
 
-        bool isAllDay() const {
+        [[nodiscard]] bool isAllDay() const {
             return startTime.isEmpty();
         }
     };
