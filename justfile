@@ -58,10 +58,10 @@ log *args:
 format check="":
     ./tools/format.sh {{ check }}
 
-# Run Clang Tidy
+# Run clang-tidy on src/ (or one file, e.g. `just lint src/cli/args.cpp`; add `--check` to fail on warnings)
 [group('quality')]
-lint: build
-    clang-tidy -p build $(find src -name '*.cpp')
+lint *args: build
+    ./tools/lint.sh {{args}}
 
 # Verify dev tools and runtime dependencies are installed
 [group('quality')]
