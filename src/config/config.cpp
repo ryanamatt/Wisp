@@ -3,8 +3,11 @@
 #include "config.hpp"
 
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <limits>
+#include <optional>
+#include <string>
 
 #include <nlohmann/json.hpp>
 
@@ -15,28 +18,34 @@ namespace wisp::config {
 
 namespace {
 
-// Resolves a file or directory path, expanding '~' and falling back to defaultPath if empty.
-std::string resolvePath(const std::string &configured, const std::string &defaultPath) {
-    const char *home = std::getenv("HOME");
+// Value of an environment variable, or nullopt if it is unset or empty.
+std::optional<std::string> nonEmptyEnv(const char *name) {
+    const char *value = std::getenv(name);
+    if (value == nullptr || *value == '\0') return std::nullopt;
+    return std::string(value);
+}
 
-    if (configured.empty()) { return defaultPath; }
+// Expands a leading '~' to $HOME. Returns the path unchanged if it has no
+// leading '~' or if $HOME is unavailable.
+std::string expandHome(const std::string &path) {
+    const bool isHomeOnly = path == "~";
+    const bool isHomeRelative = path.rfind("~/", 0) == 0;
+    if (!isHomeOnly && !isHomeRelative) return path;
 
-    if (configured == "~") { return home && *home ? std::string(home) : configured; }
-    if (configured.rfind("~/", 0) == 0) {
-        return home && *home ? std::string(home) + configured.substr(1) : configured;
-    }
-
-    return configured;
+    const auto home = nonEmptyEnv("HOME");
+    if (!home) return path;
+    return isHomeOnly ? *home : *home + path.substr(1);
 }
 
 // Reads j[key] into `out` if it is a boolean. Otherwise warns and leaves
 // `out` untouched. `label` is the dotted config path used in the warning.
 void readBool(const nlohmann::json &j, const char *key, const std::string &label, bool &out) {
     if (!j.contains(key)) return;
-    if (j[key].is_boolean())
+    if (j[key].is_boolean()) {
         out = j[key].get<bool>();
-    else
+    } else {
         wisp::log::warning("config", label + " must be a boolean, ignoring");
+    }
 }
 
 void readInt(const nlohmann::json &j, const char *key, const std::string &label, int &out, int min, int max) {
@@ -88,7 +97,7 @@ void readPath(const nlohmann::json &j, const char *key, const std::string &label
         return;
     }
     const std::string value = j[key].get<std::string>();
-    out = resolvePath(value, defaultPath);
+    out = value.empty() ? defaultPath : expandHome(value);
 }
 
 // Reads the top-level "schemaVersion" and warns if it does not match what
@@ -154,12 +163,8 @@ void exportEnv(const Config &cfg, const std::string &path) {
 } // namespace
 
 std::string defaultPath() {
-    if (const char *xdgConfig = std::getenv("XDG_CONFIG_HOME"); xdgConfig && *xdgConfig) {
-        return std::string(xdgConfig) + "/wisp/config.json";
-    }
-    if (const char *home = std::getenv("HOME"); home && *home) {
-        return std::string(home) + "/.config/wisp/config.json";
-    }
+    if (const auto xdgConfig = nonEmptyEnv("XDG_CONFIG_HOME")) { return *xdgConfig + "/wisp/config.json"; }
+    if (const auto home = nonEmptyEnv("HOME")) { return *home + "/.config/wisp/config.json"; }
     return "";
 }
 
@@ -170,13 +175,13 @@ std::string defaultColorsPath() {
 }
 
 Config load(const std::string &path) {
-    const char *home = std::getenv("HOME");
-    const std::string defaultWallpaper = home && *home ? std::string(home) + "/" + kDefaultWallpaperSubdir : "";
-    const std::string defaultJokes = home && *home ? std::string(home) + "/.config/wisp/" + kDefaultJokesFile : "";
+    const auto home = nonEmptyEnv("HOME");
+    const std::string defaultWallpaper = home ? *home + "/" + kDefaultWallpaperSubdir : "";
+    const std::string defaultJokes = home ? *home + "/.config/wisp/" + kDefaultJokesFile : "";
 
     Config cfg;
-    cfg.wallpaperDir = resolvePath("", defaultWallpaper);
-    cfg.jokesFile = resolvePath("", defaultJokes);
+    cfg.wallpaperDir = defaultWallpaper;
+    cfg.jokesFile = defaultJokes;
 
     std::ifstream in(path);
     if (!in.is_open()) {
@@ -247,7 +252,7 @@ Config load(const std::string &path) {
         const auto &osd = j["osd"];
         readInt(osd, "duration", "osd.durationMs", cfg.osdDurationMs, 0, std::numeric_limits<int>::max());
         readStr(osd, "orientation", "osd.orientation", cfg.osdOrientation);
-        readDouble(osd, "scaleSize", "osd.scaleSize", cfg.osdScaleSize, 0.0f, 4.0f);
+        readDouble(osd, "scaleSize", "osd.scaleSize", cfg.osdScaleSize, 0.0, 4.0);
     }
 
     if (j.contains("runner") && j["runner"].is_object()) {
