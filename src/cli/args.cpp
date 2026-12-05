@@ -256,7 +256,7 @@ ParsedArgs parse(int argc, char **argv) {
     std::vector<std::string> args(argv + 1, argv + argc);
     ParsedState state{parsed, args, argv[0]};
 
-    for (size_t i = 0; i < args.size(); ++i) {
+    for (; state.index < args.size(); ++state.index) {
         const Outcome outcome = handleArg(state);
         if (outcome == Outcome::Stop) return parsed;
         if (outcome == Outcome::Unmatched) {
