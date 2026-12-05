@@ -117,7 +117,7 @@ signals:
 private slots:
     void onBacklightFileChanged(const QString &path);
     void writeBrightness();
-    void applyNightlight();
+    void applyNightlight() const;
     void writeKeyboardBacklight();
     void onCapsLockFileChanged(const QString &path);
     void onNumLockFileChanged(const QString &path);
