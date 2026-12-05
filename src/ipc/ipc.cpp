@@ -3,6 +3,7 @@
 #include "ipc/ipc.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
@@ -20,15 +21,14 @@ namespace {
 // Reads everything from fd until EOF, retrying on EINTR
 std::string readAll(int fd) {
     std::string out;
-    char buf[4096];
+    std::array<char, 4096> buf;
     for (;;) {
-        ssize_t n = read(fd, buf, sizeof(buf));
-        if (n > 0)
-            out.append(buf, static_cast<size_t>(n));
-        else if (n == 0)
+        ssize_t n = read(fd, buf.data(), buf.size());
+        if (n > 0) {
+            out.append(buf.data(), static_cast<size_t>(n));
+        } else if (n == 0 || errno != EINTR) {
             break;
-        else if (errno != EINTR)
-            break;
+        }
     }
     return out;
 }
@@ -56,8 +56,8 @@ int exec(const std::string &qmlDir, const std::string &target, const std::string
 }
 
 int listTargets(const std::string &qmlDir) {
-    int fds[2];
-    if (pipe(fds) == -1) {
+    std::array<int, 2> fds;
+    if (pipe(fds.data()) == -1) {
         wisp::log::error(std::string("pipe failed: ") + std::strerror(errno));
         return 1;
     }
@@ -110,8 +110,8 @@ int listTargets(const std::string &qmlDir) {
 
     // Target lines start at col 0 as "target <name>".
     // Function Lines are indented, so they are skipped.
-    constexpr const char kPrefix[] = "target ";
-    constexpr size_t kPrefixLen = sizeof(kPrefix) - 1;
+    constexpr std::array<char, 8> kPrefix = {"target "};
+    // constexpr size_t kPrefixLen = sizeof(kPrefix) - 1;
 
     std::vector<std::string> names;
 
@@ -123,9 +123,9 @@ int listTargets(const std::string &qmlDir) {
         std::string line = output.substr(pos, end - pos);
         pos = end + 1;
 
-        if (line.compare(0, kPrefixLen, kPrefix) != 0) continue;
+        if (line.compare(0, kPrefix.size(), kPrefix.data()) != 0) continue;
 
-        std::string name = line.substr(kPrefixLen);
+        std::string name = line.substr(kPrefix.size());
         const auto last = name.find_last_not_of(" \t\r");
         if (last == std::string::npos) continue;
         name.erase(last + 1);
