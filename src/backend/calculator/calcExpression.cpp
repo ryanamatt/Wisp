@@ -17,7 +17,7 @@ double factorial(double n) {
     if (!(n >= 0.0) || n != std::floor(n) || n > 170.0) return kNaN;
 
     double result = 1.0;
-    for (int i = 2; i <= (int)n; i++) result *= i;
+    for (int i = 2; i <= static_cast<int>(n); i++) result *= i;
     return result;
 }
 
@@ -36,33 +36,33 @@ bool Expression::isBareY() const {
 
 double Expression::eval(double x, double y) const noexcept {
     if (m_root < 0) return kNaN;
-    return evalNode(m_root, x, y);
+    return evalNode(m_root, Vars{x, y});
 }
 
-double Expression::evalNode(int index, double x, double y) const noexcept {
-    const Node &n = m_nodes[(size_t)index];
+double Expression::evalNode(int index, Vars v) const noexcept {
+    const Node &n = m_nodes[static_cast<size_t>(index)];
 
     switch (n.op) {
         case Op::Const: return n.value;
-        case Op::VarX: return x;
-        case Op::VarY: return y;
-        case Op::Neg: return -evalNode(n.a, x, y);
-        case Op::Add: return evalNode(n.a, x, y) + evalNode(n.b, x, y);
-        case Op::Sub: return evalNode(n.a, x, y) - evalNode(n.b, x, y);
-        case Op::Mul: return evalNode(n.a, x, y) * evalNode(n.b, x, y);
+        case Op::VarX: return v.x;
+        case Op::VarY: return v.y;
+        case Op::Neg: return -evalNode(n.a, v);
+        case Op::Add: return evalNode(n.a, v) + evalNode(n.b, v);
+        case Op::Sub: return evalNode(n.a, v) - evalNode(n.b, v);
+        case Op::Mul: return evalNode(n.a, v) * evalNode(n.b, v);
         case Op::Div: {
-            double a = evalNode(n.a, x, y);
-            double b = evalNode(n.b, x, y);
+            double a = evalNode(n.a, v);
+            double b = evalNode(n.b, v);
             return b == 0.0 ? kNaN : a / b;
         }
         case Op::Mod: {
-            double a = evalNode(n.a, x, y);
-            double b = evalNode(n.b, x, y);
+            double a = evalNode(n.a, v);
+            double b = evalNode(n.b, v);
             return b == 0.0 ? kNaN : std::fmod(a, b);
         }
-        case Op::Pow: return std::pow(evalNode(n.a, x, y), evalNode(n.b, x, y));
-        case Op::Fact: return factorial(evalNode(n.a, x, y));
-        case Op::Call: return functionAt(n.func).fn(evalNode(n.a, x, y));
+        case Op::Pow: return std::pow(evalNode(n.a, v), evalNode(n.b, v));
+        case Op::Fact: return factorial(evalNode(n.a, v));
+        case Op::Call: return functionAt(n.func).fn(evalNode(n.a, v));
     }
     return kNaN;
 }

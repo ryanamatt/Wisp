@@ -37,25 +37,29 @@ public:
     Expression() = default;
     Expression(std::vector<Node> nodes, int root);
 
-    bool empty() const {
+    [[nodiscard]] bool empty() const {
         return m_root < 0;
     }
-    bool usesX() const {
+    [[nodiscard]] bool usesX() const {
         return m_usesX;
     }
-    bool usesY() const {
+    [[nodiscard]] bool usesY() const {
         return m_usesY;
     }
 
     // True if the whole expression is just the variable y.
-    bool isBareY() const;
+    [[nodiscard]] bool isBareY() const;
 
     // Never throws. Domain errors (1/0, sqrt(-1), 2.5!, ...) give NaN.
     // Overflow can give +/-inf, so callers should test with std::isfinite.
-    double eval(double x, double y = 0.0) const noexcept;
+    [[nodiscard]] double eval(double x, double y = 0.0) const noexcept;
 
 private:
-    double evalNode(int index, double x, double y) const noexcept;
+    struct Vars {
+        double x;
+        double y;
+    };
+    [[nodiscard]] double evalNode(int index, Vars v) const noexcept;
 
     std::vector<Node> m_nodes;
     int m_root = -1;

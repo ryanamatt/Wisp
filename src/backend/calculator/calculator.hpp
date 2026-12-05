@@ -19,9 +19,9 @@ public:
 
     // Returns true and updates answer if the text is a finite number.
     // Half-typed input like "2(3" is completed so it can be previewed.
-    Q_INVOKABLE bool solve(QString equation);
+    Q_INVOKABLE bool solve(const QString &equation);
 
-    double answer() const {
+    [[nodiscard]] double answer() const {
         return m_answer;
     }
 

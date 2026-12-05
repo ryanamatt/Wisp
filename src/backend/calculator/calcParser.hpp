@@ -15,14 +15,16 @@
 
 #include "calcExpression.hpp"
 #include "calcLexer.hpp"
+
+#include <cstdint>
 #include <string_view>
 #include <variant>
 
 namespace wisp::calc {
 
-enum class Relation { None, Eq, Lt, Le, Gt, Ge };
+enum class Relation : std::uint8_t { None, Eq, Lt, Le, Gt, Ge };
 
-enum class Kind {
+enum class Kind : std::uint8_t {
     Value,    // no x or y, no relation: "2(3)+1"
     Explicit, // y = f(x), or a bare f(x): the graph is the curve y = f(x)
     Implicit, // anything else with x/y and a relation: "x^2+y^2=1", "y>x"

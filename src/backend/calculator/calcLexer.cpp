@@ -17,10 +17,16 @@ constexpr double kE = 2.71828182845904523536;
 constexpr size_t kMaxTokens = 2000;
 
 bool isDigit(char c) {
-    return std::isdigit((unsigned char)c) != 0;
+    return std::isdigit(static_cast<unsigned char>(c)) != 0;
 }
 bool isAlpha(char c) {
-    return std::isalpha((unsigned char)c) != 0;
+    return std::isalpha(static_cast<unsigned char>(c)) != 0;
+}
+bool isSpace(char c) {
+    return std::isspace(static_cast<unsigned char>(c)) != 0;
+}
+bool isNumberChar(char c) {
+    return isDigit(c) || c == '.';
 }
 
 // One name the lexer can pull out of a run of letters.
@@ -56,112 +62,154 @@ bool matchWord(std::string_view text, Word &out) {
     throw ParseError{message, pos};
 }
 
-} // namespace
+// Maps a one character operator to its token type. Returns false if ch is not one.
+bool singleCharType(char ch, TokenType &out) {
+    switch (ch) {
+        case '+': out = TokenType::Add; return true;
+        case '-': out = TokenType::Sub; return true;
+        case '*': out = TokenType::Mul; return true;
+        case '/': out = TokenType::Div; return true;
+        case '%': out = TokenType::Mod; return true;
+        case '^': out = TokenType::Pow; return true;
+        case '!': out = TokenType::Fact; return true;
+        case '(': out = TokenType::LParen; return true;
+        case ')': out = TokenType::RParen; return true;
+        case '=': out = TokenType::Eq; return true;
+        default: return false;
+    }
+}
 
-std::vector<Token> tokenize(std::string_view text) {
+class Lexer {
+public:
+    explicit Lexer(std::string_view source) : text(source) {
+    }
+
+    std::vector<Token> run() {
+        while (i < text.size()) {
+            char ch = text[i];
+
+            if (isSpace(ch)) {
+                i++;
+                continue;
+            }
+
+            if (tokens.size() > kMaxTokens) fail("Expression is too long", static_cast<int>(i));
+
+            if (isNumberChar(ch)) {
+                lexNumber();
+            } else if (isAlpha(ch)) {
+                lexWord();
+            } else {
+                lexOperator(ch);
+            }
+        }
+        return std::move(tokens);
+    }
+
+private:
+    std::string_view text;
     std::vector<Token> tokens;
     size_t i = 0;
 
-    auto push = [&](TokenType type, size_t pos) {
+    void push(TokenType type, size_t pos) {
         Token t;
         t.type = type;
-        t.pos = (int)pos;
+        t.pos = static_cast<int>(pos);
         tokens.push_back(t);
-    };
-
-    while (i < text.size()) {
-        char ch = text[i];
-
-        if (std::isspace((unsigned char)ch)) {
-            i++;
-            continue;
-        }
-
-        if (tokens.size() > kMaxTokens) fail("Expression is too long", (int)i);
-
-        if (isDigit(ch) || ch == '.') {
-            size_t start = i;
-            int dots = 0;
-            while (i < text.size() && (isDigit(text[i]) || text[i] == '.')) {
-                if (text[i] == '.' && ++dots > 1) fail("Multiple decimal points in number", (int)i);
-                i++;
-            }
-            if (text[i - 1] == '.' && i - start == 1) fail("Lone decimal point", (int)start);
-            if (text[i - 1] == '.') fail("Trailing decimal point", (int)i - 1);
-
-            Token t;
-            t.type = TokenType::Number;
-            t.pos = (int)start;
-            std::from_chars(text.data() + start, text.data() + i, t.value);
-            tokens.push_back(t);
-            continue;
-        }
-
-        if (isAlpha(ch)) {
-            size_t runEnd = i;
-            std::string run;
-            while (runEnd < text.size() && isAlpha(text[runEnd])) {
-                run += (char)std::tolower((unsigned char)text[runEnd]);
-                runEnd++;
-            }
-
-            size_t offset = 0;
-            while (offset < run.size()) {
-                Word w;
-                if (!matchWord(std::string_view(run).substr(offset), w))
-                    fail("Unknown function or identifier", (int)(i + offset));
-
-                Token t;
-                t.type = w.type;
-                t.func = w.func;
-                t.value = w.value;
-                t.pos = (int)(i + offset);
-                offset += w.name.size();
-
-                // Letters stop at digits, so "log10" arrives as "log" then "10"
-                if (w.name == "log" && offset == run.size() && runEnd + 1 < text.size() && text[runEnd] == '1' &&
-                    text[runEnd + 1] == '0') {
-                    runEnd += 2;
-                    t.func = findFunction("log10");
-                }
-
-                tokens.push_back(t);
-            }
-            i = runEnd;
-            continue;
-        }
-
-        switch (ch) {
-            case '+': push(TokenType::Add, i); break;
-            case '-': push(TokenType::Sub, i); break;
-            case '*': push(TokenType::Mul, i); break;
-            case '/': push(TokenType::Div, i); break;
-            case '%': push(TokenType::Mod, i); break;
-            case '^': push(TokenType::Pow, i); break;
-            case '!': push(TokenType::Fact, i); break;
-            case '(': push(TokenType::LParen, i); break;
-            case ')': push(TokenType::RParen, i); break;
-            case '=': push(TokenType::Eq, i); break;
-            case '<':
-                if (i + 1 < text.size() && text[i + 1] == '=') {
-                    push(TokenType::Le, i);
-                    i++;
-                } else
-                    push(TokenType::Lt, i);
-                break;
-            case '>':
-                if (i + 1 < text.size() && text[i + 1] == '=') {
-                    push(TokenType::Ge, i);
-                    i++;
-                } else
-                    push(TokenType::Gt, i);
-                break;
-            default: fail("Unknown character in expression", (int)i);
-        }
-        i++;
     }
 
-    return tokens;
+    void lexNumber() {
+        size_t start = i;
+        int dots = 0;
+        while (i < text.size() && isNumberChar(text[i])) {
+            if (text[i] == '.' && ++dots > 1) fail("Multiple decimal points in number", static_cast<int>(i));
+            i++;
+        }
+        if (text[i - 1] == '.' && i - start == 1) fail("Lone decimal point", static_cast<int>(start));
+        if (text[i - 1] == '.') fail("Trailing decimal point", static_cast<int>(i) - 1);
+
+        Token t;
+        t.type = TokenType::Number;
+        t.pos = static_cast<int>(start);
+        std::from_chars(text.data() + start, text.data() + i, t.value);
+        tokens.push_back(t);
+    }
+
+    // True if the text at index end is "10", which turns a trailing "log" into log10.
+    [[nodiscard]] bool hasTenSuffix(size_t end) const {
+        return end + 1 < text.size() && text[end] == '1' && text[end + 1] == '0';
+    }
+
+    // Lowercased run of letters starting at i. Sets runEnd to one past its last letter.
+    std::string readLetters(size_t &runEnd) const {
+        std::string run;
+        runEnd = i;
+        while (runEnd < text.size() && isAlpha(text[runEnd])) {
+            run += static_cast<char>(std::tolower(static_cast<unsigned char>(text[runEnd])));
+            runEnd++;
+        }
+        return run;
+    }
+
+    void lexWord() {
+        size_t runEnd = 0;
+        const std::string run = readLetters(runEnd);
+
+        size_t offset = 0;
+        while (offset < run.size()) {
+            Word w;
+            if (!matchWord(std::string_view(run).substr(offset), w)) {
+                fail("Unknown function or identifier", static_cast<int>(i + offset));
+            }
+
+            Token t;
+            t.type = w.type;
+            t.func = w.func;
+            t.value = w.value;
+            t.pos = static_cast<int>(i + offset);
+            offset += w.name.size();
+
+            // Letters stop at digits, so "log10" arrives as "log" then "10"
+            if (w.name == "log" && offset == run.size() && hasTenSuffix(runEnd)) {
+                runEnd += 2;
+                t.func = findFunction("log10");
+            }
+
+            tokens.push_back(t);
+        }
+        i = runEnd;
+    }
+
+    // Handles < <= > >=
+    void lexComparison(char ch) {
+        bool hasEq = i + 1 < text.size() && text[i + 1] == '=';
+        TokenType type;
+        if (ch == '<') {
+            type = hasEq ? TokenType::Le : TokenType::Lt;
+        } else {
+            type = hasEq ? TokenType::Ge : TokenType::Gt;
+        }
+        push(type, i);
+        i += hasEq ? 2 : 1;
+    }
+
+    void lexOperator(char ch) {
+        if (ch == '<' || ch == '>') {
+            lexComparison(ch);
+            return;
+        }
+
+        TokenType type = TokenType::Number;
+        if (!singleCharType(ch, type)) fail("Unknown character in expression", static_cast<int>(i));
+        push(type, i);
+        i++;
+    }
+};
+
+} // namespace
+
+std::vector<Token> tokenize(std::string_view text) {
+    return Lexer(text).run();
 }
 
 } // namespace wisp::calc
