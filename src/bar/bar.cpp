@@ -326,7 +326,7 @@ int runBar(const std::string &qmlDir, const std::string &configPath, const std::
                 wisp::log::info("quickshell exited normally");
             } else {
                 wisp::log::warning("quickshell exited with code " + std::to_string(exitCode));
-                if (exitCode == 127) wisp::log::error("is quickshell installed and on PATH?");
+                if (exitCode == 127) { wisp::log::error("is quickshell installed and on PATH?"); }
             }
         } else if (WIFSIGNALED(status)) {
             exitCode = 128 + WTERMSIG(status);
