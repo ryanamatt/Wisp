@@ -35,17 +35,18 @@ bool parseDigits(const std::string &text, int base, uint64_t &out) {
         if (c == '_') continue;
 
         int d;
-        if (c >= '0' && c <= '9')
+        if (c >= '0' && c <= '9') {
             d = c - '0';
-        else if (c >= 'a' && c <= 'f')
+        } else if (c >= 'a' && c <= 'f') {
             d = c - 'a' + 10;
-        else
+        } else {
             return false;
+        }
 
         if (d >= base) return false;
         if (v > (UINT64_MAX - static_cast<uint64_t>(d)) / static_cast<uint64_t>(base)) return false;
 
-        v = v * static_cast<uint64_t>(base) + static_cast<uint64_t>(d);
+        v = (v * static_cast<uint64_t>(base)) + static_cast<uint64_t>(d);
         any = true;
     }
 
@@ -102,64 +103,92 @@ int baseFromPrefix(const std::string &token) {
     }
 }
 
-bool runBase(const std::string &token, const std::vector<std::string> &units, Result &out) {
-    if (units.size() > 2) return false;
+namespace {
 
-    std::vector<int> bases;
+struct Plan {
+    int from = 0;
+    int to = 0; // 0 means "list the other bases"
+    uint64_t value = 0;
+    std::string echo;
+};
+
+bool parseUnits(const std::vector<std::string> &units, std::vector<int> &bases) {
+    if (units.size() > 2) return false;
     for (const std::string &u : units) {
-        int b = baseFromName(u);
+        const int b = baseFromName(u);
         if (b == 0) return false;
         bases.push_back(b);
     }
+    return true;
+}
 
+// "ff hex bin": explicit source and target. Only strip a prefix that agrees
+// with the source.
+bool planExplicit(const std::string &token, int prefixBase, const std::vector<int> &bases, Plan &plan) {
+    plan.from = bases[0];
+    plan.to = bases[1];
+    const std::string digits = (prefixBase == plan.from) ? token.substr(2) : token;
+    if (!parseDigits(digits, plan.from, plan.value)) return false;
+    plan.echo = token + " " + baseLabel(plan.from);
+    return true;
+}
+
+// "0xff" or "0xff bin": the prefix names the source.
+bool planPrefixed(const std::string &token, int prefixBase, const std::vector<int> &bases, Plan &plan) {
+    plan.from = prefixBase;
+    plan.to = bases.empty() ? 0 : bases[0];
+    plan.echo = token;
+    return parseDigits(token.substr(2), plan.from, plan.value);
+}
+
+// "255 hex" or "ff hex": try decimal first, else read in the named base.
+bool planBare(const std::string &token, int base, Plan &plan) {
+    if (parseDigits(token, 10, plan.value)) {
+        plan.from = 10;
+        plan.to = base;
+        plan.echo = token + " dec";
+        return true;
+    }
+    if (parseDigits(token, base, plan.value)) {
+        plan.from = base;
+        plan.echo = token + " " + baseLabel(base);
+        return true;
+    }
+    return false;
+}
+
+bool makePlan(const std::string &token, const std::vector<int> &bases, Plan &plan) {
     const int prefixBase = baseFromPrefix(token);
-    int from = 0;
-    int to = 0;
-    std::string digits = token;
-    std::string echo = token;
-    uint64_t value = 0;
+    if (bases.size() == 2) return planExplicit(token, prefixBase, bases, plan);
+    if (prefixBase != 0) return planPrefixed(token, prefixBase, bases, plan);
+    if (bases.size() == 1) return planBare(token, bases[0], plan);
+    return false;
+}
 
-    if (bases.size() == 2) {
-        // Explicit source. Only strip a prefix that agrees with it.
-        from = bases[0];
-        to = bases[1];
-        if (prefixBase == from) digits = token.substr(2);
-        if (!parseDigits(digits, from, value)) return false;
-        echo = token + " " + baseLabel(from);
-
-    } else if (prefixBase != 0) {
-        from = prefixBase;
-        if (bases.size() == 1) to = bases[0];
-        if (!parseDigits(token.substr(2), from, value)) return false;
-
-    } else if (bases.size() == 1) {
-        if (parseDigits(token, 10, value)) {
-            from = 10;
-            to = bases[0];
-            echo = token + " dec";
-        } else if (parseDigits(token, bases[0], value)) {
-            from = bases[0];
-            echo = token + " " + baseLabel(from);
-        } else {
-            return false;
-        }
-
-    } else {
-        return false;
-    }
-
+std::vector<Row> makeRows(const Plan &plan) {
     std::vector<Row> rows;
-    if (to != 0) {
-        rows.push_back(makeRow(value, to));
-    } else {
-        for (int b : {2, 8, 10, 16}) {
-            if (b != from) rows.push_back(makeRow(value, b));
-        }
+    if (plan.to != 0) {
+        rows.push_back(makeRow(plan.value, plan.to));
+        return rows;
     }
+    for (int b : {2, 8, 10, 16}) {
+        if (b != plan.from) rows.push_back(makeRow(plan.value, b));
+    }
+    return rows;
+}
+
+} // namespace
+
+bool runBase(const std::string &token, const std::vector<std::string> &units, Result &out) {
+    std::vector<int> bases;
+    if (!parseUnits(units, bases)) return false;
+
+    Plan plan;
+    if (!makePlan(token, bases, plan)) return false;
 
     out.ok = true;
-    out.input = echo;
-    out.rows = std::move(rows);
+    out.input = plan.echo;
+    out.rows = makeRows(plan);
     return true;
 }
 

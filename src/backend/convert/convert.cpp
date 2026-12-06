@@ -4,7 +4,7 @@
 #include "convertCore.hpp"
 #include <QVariantList>
 
-QVariantMap Convert::convert(const QString &query) const {
+QVariantMap Convert::convert(const QString &query) {
     QVariantMap out;
     out.insert(QStringLiteral("ok"), false);
     out.insert(QStringLiteral("input"), QString());

@@ -1,6 +1,8 @@
 // src/backend/convert/convertUnits.cpp
 
 #include "convertUnits.hpp"
+
+#include <cstdint>
 #include <unordered_map>
 
 namespace wisp::convert {
@@ -9,7 +11,7 @@ namespace {
 
 constexpr double kPi = 3.14159265358979323846;
 
-enum class Cat { Length, Mass, Temperature, Time, Volume, Area, Speed, Data, Angle, Pressure, Energy };
+enum class Cat : std::uint8_t { Length, Mass, Temperature, Time, Volume, Area, Speed, Data, Angle, Pressure, Energy };
 
 // A unit converts to its category's base unit with
 //     base = (x + offset) * scale
@@ -50,26 +52,36 @@ const std::vector<Unit> &table() {
         {"st", Cat::Mass, 6350.29318, 0, false, {"st", "stone"}},
 
         // ---- Temperature, base Celsius ----
-        {"\xC2\xB0"
-         "C",
-         Cat::Temperature,
-         1.0,
-         0.0,
-         true,
-         {"c",
-          "\xC2\xB0"
-          "c",
-          "celsius", "degc"}},
-        {"\xC2\xB0"
-         "F",
-         Cat::Temperature,
-         5.0 / 9.0,
-         -32.0,
-         true,
-         {"f",
-          "\xC2\xB0"
-          "f",
-          "fahrenheit", "degf"}},
+        {
+            "\xC2\xB0"
+            "C",
+            Cat::Temperature,
+            1.0,
+            0.0,
+            true,
+            {
+                "c",
+                "\xC2\xB0"
+                "c",
+                "celsius",
+                "degc",
+            },
+        },
+        {
+            "\xC2\xB0"
+            "F",
+            Cat::Temperature,
+            5.0 / 9.0,
+            -32.0,
+            true,
+            {
+                "f",
+                "\xC2\xB0"
+                "f",
+                "fahrenheit",
+                "degf",
+            },
+        },
         {"K", Cat::Temperature, 1.0, -273.15, true, {"k", "kelvin"}},
 
         // ---- Time, base second ----
@@ -176,7 +188,7 @@ double toBase(const Unit &u, double x) {
 }
 
 double fromBase(const Unit &u, double b) {
-    return b / u.scale - u.offset;
+    return (b / u.scale) - u.offset;
 }
 
 Row makeRow(const Unit &u, double base) {
@@ -192,14 +204,14 @@ bool isUnitName(const std::string &name) {
 
 bool runUnits(double value, const std::string &from, const std::string &to, Result &out) {
     const Unit *f = findUnit(from);
-    if (!f) return false;
+    if (f == nullptr) return false;
 
     const double base = toBase(*f, value);
     std::vector<Row> rows;
 
     if (!to.empty()) {
         const Unit *t = findUnit(to);
-        if (!t || t->cat != f->cat) return false;
+        if (t == nullptr || t->cat != f->cat) return false;
         rows.push_back(makeRow(*t, base));
     } else {
         for (const Unit &u : table()) {

@@ -1,7 +1,9 @@
 // src/backend/convert/convertColor.cpp
 
 #include "convertColor.hpp"
+
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 
@@ -36,12 +38,13 @@ Hsl toHsl(const Rgb &c) {
     if (mx != mn) {
         const double d = mx - mn;
         s = l > 0.5 ? d / (2.0 - mx - mn) : d / (mx + mn);
-        if (mx == r)
-            h = (g - b) / d + (g < b ? 6.0 : 0.0);
-        else if (mx == g)
-            h = (b - r) / d + 2.0;
-        else
-            h = (r - g) / d + 4.0;
+        if (mx == r) {
+            h = ((g - b) / d) + (g < b ? 6.0 : 0.0);
+        } else if (mx == g) {
+            h = ((b - r) / d) + 2.0;
+        } else {
+            h = ((r - g) / d) + 4.0;
+        }
         h *= 60.0;
     }
 
@@ -52,15 +55,21 @@ Hsl toHsl(const Rgb &c) {
     return out;
 }
 
-Rgb fromHsl(double h, double s, double l) {
-    s /= 100.0;
-    l /= 100.0;
-    h = std::fmod(h, 360.0);
+struct HslInput {
+    double h;
+    double s;
+    double l;
+};
+
+Rgb fromHsl(HslInput in) {
+    const double s = in.s / 100.0;
+    const double l = in.l / 100.0;
+    double h = std::fmod(in.h, 360.0);
     if (h < 0.0) h += 360.0;
 
-    const double c = (1.0 - std::fabs(2.0 * l - 1.0)) * s;
+    const double c = (1.0 - std::fabs((2.0 * l) - 1.0)) * s;
     const double x = c * (1.0 - std::fabs(std::fmod(h / 60.0, 2.0) - 1.0));
-    const double m = l - c / 2.0;
+    const double m = l - (c / 2.0);
 
     double r = 0.0;
     double g = 0.0;
@@ -100,9 +109,9 @@ Rgb fromHsl(double h, double s, double l) {
 }
 
 std::string formatHex(const Rgb &c) {
-    char buf[16];
-    std::snprintf(buf, sizeof(buf), "#%02x%02x%02x", c.r, c.g, c.b);
-    return buf;
+    std::array<char, 16> buf{};
+    std::snprintf(buf.data(), buf.size(), "#%02x%02x%02x", c.r, c.g, c.b);
+    return buf.data();
 }
 
 std::string formatRgb(const Rgb &c) {
@@ -128,14 +137,15 @@ Row makeRow(const Rgb &c, ColorFormat f) {
 } // namespace
 
 bool colorFormatFromName(const std::string &name, ColorFormat &out) {
-    if (name == "hex")
+    if (name == "hex") {
         out = ColorFormat::Hex;
-    else if (name == "rgb")
+    } else if (name == "rgb") {
         out = ColorFormat::Rgb;
-    else if (name == "hsl")
+    } else if (name == "hsl") {
         out = ColorFormat::Hsl;
-    else
+    } else {
         return false;
+    }
     return true;
 }
 
@@ -158,15 +168,15 @@ bool parseHexColor(const std::string &token, Rgb &out, std::string &echo) {
         out.g = hexValue(d[1]) * 17;
         out.b = hexValue(d[2]) * 17;
     } else {
-        out.r = hexValue(d[0]) * 16 + hexValue(d[1]);
-        out.g = hexValue(d[2]) * 16 + hexValue(d[3]);
-        out.b = hexValue(d[4]) * 16 + hexValue(d[5]);
+        out.r = (hexValue(d[0]) * 16) + hexValue(d[1]);
+        out.g = (hexValue(d[2]) * 16) + hexValue(d[3]);
+        out.b = (hexValue(d[4]) * 16) + hexValue(d[5]);
     }
     echo = "#" + d;
     return true;
 }
 
-bool parseColorFunction(const std::string &name, const std::string &args, Rgb &out, std::string &echo) {
+bool parseColorFunction(ColorFormat format, const std::string &args, Rgb &out, std::string &echo) {
     std::string cleaned = args;
     for (char &c : cleaned) {
         if (c == ',' || c == '/' || c == '%') c = ' ';
@@ -175,12 +185,12 @@ bool parseColorFunction(const std::string &name, const std::string &args, Rgb &o
     const std::vector<std::string> parts = splitWhitespace(cleaned);
     if (parts.size() != 3) return false;
 
-    double v[3];
+    std::array<double, 3> v;
     for (int i = 0; i < 3; i++) {
         if (!parseDouble(parts[i], v[i])) return false;
     }
 
-    if (name == "rgb") {
+    if (format == ColorFormat::Rgb) {
         for (double x : v) {
             if (x < 0.0 || x > 255.0) return false;
         }
@@ -191,9 +201,9 @@ bool parseColorFunction(const std::string &name, const std::string &args, Rgb &o
         return true;
     }
 
-    if (name == "hsl") {
+    if (format == ColorFormat::Hsl) {
         if (v[1] < 0.0 || v[1] > 100.0 || v[2] < 0.0 || v[2] > 100.0) return false;
-        out = fromHsl(v[0], v[1], v[2]);
+        out = fromHsl({v[0], v[1], v[2]});
         echo = "hsl(" + formatNumber(v[0]) + ", " + formatNumber(v[1]) + "%, " + formatNumber(v[2]) + "%)";
         return true;
     }
