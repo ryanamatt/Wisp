@@ -92,19 +92,18 @@ public:
         return m_numLockActive;
     }
 
-    void refreshBrightness();
-    // V is beteen 0..1, inclusive
-    void setBrightness(qreal val);
+    Q_INVOKABLE void refreshBrightness();
+    // V is between 0..1, inclusive
+    Q_INVOKABLE void setBrightness(qreal val);
 
-    void toggleNightlight();
-    void setNightlightWarmth(qreal val);
+    Q_INVOKABLE void toggleNightlight();
+    Q_INVOKABLE void setNightlightWarmth(qreal val);
 
-    void refreshKeyboardBacklight();
-    void updateKeyboardBacklightValue(qreal val);
+    Q_INVOKABLE void refreshKeyboardBacklight();
+    Q_INVOKABLE void updateKeyboardBacklightValue(qreal val);
 
-    void refreshCapsLock();
-
-    void refreshNumLock();
+    Q_INVOKABLE void refreshCapsLock();
+    Q_INVOKABLE void refreshNumLock();
 
 signals:
     void brightnessChanged();
