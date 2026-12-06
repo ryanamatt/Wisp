@@ -9,6 +9,7 @@
 #include <QString>
 #include <QTimer>
 #include <QVariantList>
+#include <cstdint>
 
 class Stopwatch : public QObject {
     Q_OBJECT
@@ -30,31 +31,31 @@ class Stopwatch : public QObject {
     Q_PROPERTY(int lapCount READ lapCount NOTIFY lapsChanged)
 
 public:
-    enum State { Idle, Running, Paused };
+    enum State : std::uint8_t { Idle, Running, Paused };
     Q_ENUM(State)
 
     explicit Stopwatch(QObject *parent = nullptr);
 
-    State state() const {
+    [[nodiscard]] State state() const {
         return m_state;
     }
-    bool idle() const {
+    [[nodiscard]] bool idle() const {
         return m_state == Idle;
     }
-    bool running() const {
+    [[nodiscard]] bool running() const {
         return m_state == Running;
     }
-    bool paused() const {
+    [[nodiscard]] bool paused() const {
         return m_state == Paused;
     }
 
-    qint64 elapsedMs() const {
+    [[nodiscard]] qint64 elapsedMs() const {
         return m_elapsedMs;
     }
-    QString elapsedText() const;
+    [[nodiscard]] QString elapsedText() const;
 
-    QVariantList laps() const;
-    int lapCount() const {
+    [[nodiscard]] QVariantList laps() const;
+    [[nodiscard]] int lapCount() const {
         return static_cast<int>(m_laps.size());
     }
 
@@ -80,7 +81,7 @@ private:
         qint64 totalMs;
     };
 
-    qint64 currentElapsed() const;
+    [[nodiscard]] qint64 currentElapsed() const;
     void setState(State s);
     void setElapsed(qint64 ms);
     static QString formatMs(qint64 ms);

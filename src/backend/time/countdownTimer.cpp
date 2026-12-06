@@ -5,11 +5,61 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <algorithm>
+#include <optional>
+#include <qtypes.h>
 
 namespace {
 
 constexpr int kTickMs = 100;
-constexpr qint64 kMaxMs = (99LL * 3600 + 59 * 60 + 59) * 1000;
+constexpr qint64 kMaxMs = ((99LL * 3600) + static_cast<long long>(59 * 60) + 59) * 1000;
+
+struct ParsedDuration {
+    qint64 hours = 0;
+    qint64 minutes = 0;
+    qint64 seconds = 0;
+};
+
+std::optional<ParsedDuration> parseColonDuration(const QString &text) {
+    const QStringList parts = text.split(':');
+    if (parts.size() < 2 || parts.size() > 3) return std::nullopt;
+
+    QList<qint64> nums;
+    nums.reserve(parts.size());
+    for (const QString &p : parts) {
+        const QString trimmed = p.trimmed();
+        bool ok = false;
+        const qint64 n = trimmed.isEmpty() ? 0 : trimmed.toLongLong(&ok);
+        if ((!trimmed.isEmpty() && !ok) || n < 0) return std::nullopt;
+        nums.append(n);
+    }
+
+    if (nums.size() == 3) { return ParsedDuration{nums[0], nums[1], nums[2]}; }
+    return ParsedDuration{0, nums[0], nums[1]};
+}
+
+std::optional<ParsedDuration> parseUnitDuration(const QString &text) {
+    static const QRegularExpression unitRe(
+        QStringLiteral("^(?:(\\d+)\\s*h)?\\s*(?:(\\d+)\\s*m)?\\s*(?:(\\d+)\\s*s?)?$"));
+    const QRegularExpressionMatch match = unitRe.match(text);
+    if (!match.hasMatch()) return std::nullopt;
+
+    const bool hasH = !match.captured(1).isEmpty();
+    const bool hasM = !match.captured(2).isEmpty();
+    const bool hasS = !match.captured(3).isEmpty();
+    if (!hasH && !hasM && !hasS) return std::nullopt;
+
+    const qint64 h = match.captured(1).toLongLong();
+    qint64 m = match.captured(2).toLongLong();
+    qint64 s = match.captured(3).toLongLong();
+
+    // A bare number with no unit at all ("5") means minutes.
+    if (!hasH && !hasM && hasS && !text.endsWith('s')) {
+        m = s;
+        s = 0;
+    }
+
+    return ParsedDuration{h, m, s};
+}
 
 } // namespace
 
@@ -74,55 +124,14 @@ bool CountdownTimer::setDurationText(const QString &text) {
     const QString t = text.trimmed().toLower();
     if (t.isEmpty()) return false;
 
-    qint64 h = 0, m = 0, s = 0;
-    bool ok = false;
+    const std::optional<ParsedDuration> parsed = t.contains(':') ? parseColonDuration(t) : parseUnitDuration(t);
+    if (!parsed.has_value()) return false;
 
-    if (t.contains(':')) {
-        // mm:ss or h:mm:ss
-        const QStringList parts = t.split(':');
-        if (parts.size() < 2 || parts.size() > 3) return false;
-
-        QList<qint64> nums;
-        for (const QString &p : parts) {
-            const qint64 n = p.trimmed().isEmpty() ? 0 : p.trimmed().toLongLong(&ok);
-            if (!p.trimmed().isEmpty() && !ok) return false;
-            if (n < 0) return false;
-            nums.append(n);
-        }
-        if (nums.size() == 3) {
-            h = nums[0];
-            m = nums[1];
-            s = nums[2];
-        } else {
-            m = nums[0];
-            s = nums[1];
-        }
-    } else {
-        static const QRegularExpression unitRe(
-            QStringLiteral("^(?:(\\d+)\\s*h)?\\s*(?:(\\d+)\\s*m)?\\s*(?:(\\d+)\\s*s?)?$"));
-        const QRegularExpressionMatch match = unitRe.match(t);
-        if (!match.hasMatch()) return false;
-
-        const bool hasH = !match.captured(1).isEmpty();
-        const bool hasM = !match.captured(2).isEmpty();
-        const bool hasS = !match.captured(3).isEmpty();
-        if (!hasH && !hasM && !hasS) return false;
-
-        h = match.captured(1).toLongLong();
-        m = match.captured(2).toLongLong();
-        s = match.captured(3).toLongLong();
-
-        // A bare number with no unit at all ("5") means minutes.
-        if (!hasH && !hasM && hasS && !t.endsWith('s')) {
-            m = s;
-            s = 0;
-        }
-    }
-
+    const auto [h, m, s] = *parsed;
     // Guard against overflow from absurd input before multiplying.
-    if (h > 99 || m > 99 * 60 + 59 || s > 99 * 3600 + 59 * 60 + 59) return false;
+    if (h > 99 || m > (99 * 60) + 59 || s > (99 * 3600) + (59 * 60) + 59) return false;
 
-    return setDuration(((h * 60 + m) * 60 + s) * 1000);
+    return setDuration(((((h * 60) + m) * 60) + s) * 1000);
 }
 
 void CountdownTimer::start() {
