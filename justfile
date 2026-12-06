@@ -63,6 +63,11 @@ format check="":
 lint *args: build
     ./tools/lint.sh {{args}}
 
+# Run's clang-tidy without building
+[group('quality')]
+lint-only *args:
+    ./tools/lint.sh
+
 # Verify dev tools and runtime dependencies are installed
 [group('quality')]
 doctor:
