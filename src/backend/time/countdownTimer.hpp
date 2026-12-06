@@ -7,6 +7,7 @@
 #include <QQmlEngine>
 #include <QString>
 #include <QTimer>
+#include <cstdint>
 
 // Named CountdownTimer (not Timer) so it never collides with QtQuick's Timer
 // type when both are imported in the same QML file.
@@ -31,36 +32,36 @@ class CountdownTimer : public QObject {
     Q_PROPERTY(qreal progress READ progress NOTIFY remainingChanged) // 1 = full, 0 = done
 
 public:
-    enum State { Idle, Running, Paused, Finished };
+    enum State : std::uint8_t { Idle, Running, Paused, Finished };
     Q_ENUM(State)
 
     explicit CountdownTimer(QObject *parent = nullptr);
 
-    State state() const {
+    [[nodiscard]] State state() const {
         return m_state;
     }
-    bool idle() const {
+    [[nodiscard]] bool idle() const {
         return m_state == Idle;
     }
-    bool running() const {
+    [[nodiscard]] bool running() const {
         return m_state == Running;
     }
-    bool paused() const {
+    [[nodiscard]] bool paused() const {
         return m_state == Paused;
     }
-    bool finished() const {
+    [[nodiscard]] bool finished() const {
         return m_state == Finished;
     }
 
-    qint64 totalMs() const {
+    [[nodiscard]] qint64 totalMs() const {
         return m_totalMs;
     }
-    QString totalText() const;
-    qint64 remainingMs() const {
+    [[nodiscard]] QString totalText() const;
+    [[nodiscard]] qint64 remainingMs() const {
         return m_remainingMs;
     }
-    QString remainingText() const;
-    qreal progress() const;
+    [[nodiscard]] QString remainingText() const;
+    [[nodiscard]] qreal progress() const;
 
 public slots:
     // Sets the duration and resets to Idle. Returns false (and changes nothing)
