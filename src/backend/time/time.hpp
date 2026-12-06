@@ -17,7 +17,7 @@ class Time : public QObject {
 public:
     explicit Time(QObject *parent = nullptr);
 
-    QString time() const;
+    [[nodiscard]] QString time() const;
 
     // overwrites WISP_TIME_FORMAT in the running process environment
     Q_INVOKABLE void setFormatOverride(const QString &format);

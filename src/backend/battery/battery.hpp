@@ -44,29 +44,29 @@ class Battery : public QObject {
 public:
     explicit Battery(QObject *parent = nullptr);
 
-    QVariantList accessories() const {
+    [[nodiscard]] QVariantList accessories() const {
         return m_accessories;
     }
-    bool hasLaptopBattery() const {
+    [[nodiscard]] bool hasLaptopBattery() const {
         return m_hasLaptopBattery;
     }
-    QVariantMap laptopBattery() const {
+    [[nodiscard]] QVariantMap laptopBattery() const {
         return m_laptopBattery;
     }
-    int warnPercent() const {
+    [[nodiscard]] int warnPercent() const {
         return m_warnPercent;
     }
 
-    bool hasPowerProfiles() const {
+    [[nodiscard]] bool hasPowerProfiles() const {
         return !m_powerProfile.isEmpty();
     }
-    QString powerProfile() const {
+    [[nodiscard]] QString powerProfile() const {
         return m_powerProfile;
     }
-    QStringList availableProfiles() const {
+    [[nodiscard]] QStringList availableProfiles() const {
         return m_availableProfiles;
     }
-    bool autoPowerSaver() const {
+    [[nodiscard]] bool autoPowerSaver() const {
         return m_autoPowerSaver;
     }
 
@@ -101,7 +101,7 @@ private:
     };
 
     // Starts `bash -c <script>` on the given process unless it is already running.
-    void startProbe(QProcess *proc, const QString &script);
+    static void startProbe(QProcess *proc, const QString &script);
 
     void onSystemFinished();
     void onRazerFinished();
@@ -120,7 +120,7 @@ private:
     // Merges all device lists, fires low-battery notifications, and publishes the QML-facing properties.
     void rebuild();
     void checkNotify(const std::vector<Device> &devices);
-    QVariantMap toMap(const Device &dev) const;
+    [[nodiscard]] QVariantMap toMap(const Device &dev) const;
 
     QTimer m_pollTimer;
 

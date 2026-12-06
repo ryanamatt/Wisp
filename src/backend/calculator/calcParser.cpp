@@ -60,10 +60,11 @@ void completeTokens(std::vector<Token> &tokens) {
     // Extra ')' are left alone so the parser rejects them.
     int depth = 0;
     for (const Token &t : tokens) {
-        if (t.type == TokenType::LParen)
+        if (t.type == TokenType::LParen) {
             depth++;
-        else if (t.type == TokenType::RParen && depth > 0)
+        } else if (t.type == TokenType::RParen && depth > 0) {
             depth--;
+        }
     }
 
     int endPos = tokens.empty() ? 0 : tokens.back().pos + 1;
@@ -127,16 +128,16 @@ public:
 
 private:
     // --- token helpers ---
-    bool atEnd() const {
+    [[nodiscard]] bool atEnd() const {
         return m_pos >= m_tokens.size();
     }
-    const Token &cur() const {
+    [[nodiscard]] const Token &cur() const {
         return m_tokens[m_pos];
     }
     void advance() {
         m_pos++;
     }
-    int errorPos() const {
+    [[nodiscard]] int errorPos() const {
         return atEnd() ? m_textEnd : cur().pos;
     }
 
@@ -147,7 +148,7 @@ private:
     // --- node helpers ---
     int add(Node n) {
         m_nodes.push_back(n);
-        return (int)m_nodes.size() - 1;
+        return static_cast<int>(m_nodes.size() - 1);
     }
 
     int makeBinary(Op op, int a, int b) {
@@ -317,10 +318,10 @@ std::variant<Equation, ParseError> parse(std::string_view text, ParseOptions opt
 
         if (options.autoComplete) {
             completeTokens(tokens);
-            if (tokens.empty()) return ParseError{"Incomplete expression", (int)text.size()};
+            if (tokens.empty()) return ParseError{"Incomplete expression", static_cast<int>(text.size())};
         }
 
-        Parser parser(std::move(tokens), (int)text.size());
+        Parser parser(std::move(tokens), static_cast<int>(text.size()));
         return parser.parseEquation();
     } catch (const ParseError &e) { return e; }
 }

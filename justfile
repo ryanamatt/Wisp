@@ -58,6 +58,16 @@ log *args:
 format check="":
     ./tools/format.sh {{ check }}
 
+# Run clang-tidy on src/, or on files/dirs (e.g. `just lint src/cli src/app/main.cpp`); add `--check` to fail on warnings
+[group('quality')]
+lint *args: build
+    ./tools/lint.sh {{args}}
+
+# Run's clang-tidy without building
+[group('quality')]
+lint-only *args:
+    ./tools/lint.sh
+
 # Verify dev tools and runtime dependencies are installed
 [group('quality')]
 doctor:

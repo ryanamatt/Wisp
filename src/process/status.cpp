@@ -3,6 +3,7 @@
 #include "process/status.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <fcntl.h>
 #include <filesystem>
@@ -54,7 +55,7 @@ std::optional<long long> processUptimeSeconds(pid_t pid) {
     double systemUptime = 0;
     if (!(upFile >> systemUptime)) return std::nullopt;
 
-    double up = systemUptime - static_cast<double>(startTicks) / static_cast<double>(ticksPerSec);
+    double up = systemUptime - (static_cast<double>(startTicks) / static_cast<double>(ticksPerSec));
     return up < 0 ? 0 : static_cast<long long>(up);
 }
 
@@ -77,8 +78,8 @@ std::string formatDuration(long long total) {
 std::optional<VersionInfo> runningVersionInfo(pid_t pid) {
     const std::string exe = "/proc/" + std::to_string(pid) + "/exe";
 
-    int fds[2];
-    if (pipe(fds) != 0) return std::nullopt;
+    std::array<int, 2> fds;
+    if (pipe(fds.data()) != 0) return std::nullopt;
 
     pid_t child = fork();
     if (child < 0) {
@@ -103,11 +104,11 @@ std::optional<VersionInfo> runningVersionInfo(pid_t pid) {
     close(fds[1]);
 
     std::string output;
-    char buf[512];
+    std::array<char, 512> buf;
     for (;;) {
-        ssize_t n = read(fds[0], buf, sizeof(buf));
+        ssize_t n = read(fds[0], buf.data(), buf.size());
         if (n > 0) {
-            output.append(buf, static_cast<size_t>(n));
+            output.append(buf.data(), static_cast<size_t>(n));
         } else if (n < 0 && errno == EINTR) {
             continue;
         } else {

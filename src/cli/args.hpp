@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -9,7 +10,7 @@
 
 namespace wisp::cli {
 
-enum class Command { None, Run, Kill, Reload, Status, Log, Ipc, Targets, Doctor };
+enum class Command : std::uint8_t { None, Run, Kill, Reload, Status, Log, Ipc, Targets, Doctor };
 
 struct ParsedArgs {
     Command command = Command::None;
@@ -36,6 +37,6 @@ struct ParsedArgs {
 void printUsage(const char *argv0);
 void printVersion();
 
-ParsedArgs parse(int argc, char *argv[]);
+ParsedArgs parse(int argc, char **argv);
 
 } // namespace wisp::cli

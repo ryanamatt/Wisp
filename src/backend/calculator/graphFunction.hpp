@@ -25,35 +25,35 @@ class GraphFunction : public QObject {
 public:
     explicit GraphFunction(QObject *parent = nullptr);
 
-    QString text() const {
+    [[nodiscard]] QString text() const {
         return m_text;
     }
 
     void setText(const QString &text);
 
-    QColor color() const {
+    [[nodiscard]] QColor color() const {
         return m_color;
     }
     void setColor(const QColor &color);
 
-    bool isVisible() const {
+    [[nodiscard]] bool isVisible() const {
         return m_visible;
     }
     void setVisible(bool visible);
 
-    bool valid() const {
+    [[nodiscard]] bool valid() const {
         return m_equation != nullptr;
     }
-    QString error() const {
+    [[nodiscard]] QString error() const {
         return m_error;
     }
 
     // y at this x, or NaN when undefined or not drawable.
-    Q_INVOKABLE double evaluate(double x) const;
+    [[nodiscard]] Q_INVOKABLE double evaluate(double x) const;
 
     // Null unless valid() and visible. The returned object is
     // immutable, so it is safe to hold while the text keeps changing.
-    std::shared_ptr<const wisp::calc::Equation> equation() const {
+    [[nodiscard]] std::shared_ptr<const wisp::calc::Equation> equation() const {
         return m_visible ? m_equation : nullptr;
     }
 

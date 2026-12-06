@@ -7,6 +7,8 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <algorithm>
+#include <qobject.h>
+#include <qregularexpression.h>
 
 #include "env.hpp"
 
@@ -139,70 +141,95 @@ void Battery::onSystemFinished() {
 
 // ----- Razer peripherals -----
 
-std::vector<Battery::Device> Battery::parseRazerList(const QString &text) {
-    struct Raw {
-        QString name;
-        int charge = -1; // -1 means "no charge line seen"
-        bool charging = false;
-    };
+namespace {
 
+struct RazerRaw {
+    QString name;
+    int charge = -1; // -1 means "no charge line seen"
+    bool charging = false;
+};
+
+struct RazerParseState {
+    std::vector<RazerRaw> raws;
+    int current = -1; // index into raws, or -1 when outside a Razer device block
+    bool inBattery = false;
+    int batteryIndent = -1;
+};
+
+int indentOf(const QString &line) {
+    int indent = 0;
+    while (indent < line.size() && (line[indent] == ' ' || line[indent] == '\t')) ++indent;
+    return indent;
+}
+
+// Device headers sit at column 0, e.g. "Razer DeathAdder V2 Pro (Wireless):"
+void parseRazerHeader(RazerParseState &s, const QString &trimmed) {
+    s.inBattery = false;
+    s.batteryIndent = -1;
+
+    if (trimmed.startsWith("Razer") && trimmed.endsWith(':')) {
+        s.raws.push_back({trimmed.chopped(1), -1, false});
+        s.current = static_cast<int>(s.raws.size()) - 1;
+        return;
+    }
+    s.current = -1;
+}
+
+void parseRazerBatteryField(RazerRaw &dev, const QString &trimmed) {
     static const QRegularExpression chargeRe(R"(charge:\s*(\d+))");
     static const QRegularExpression chargingRe(R"(charging:\s*(true|false))",
                                                QRegularExpression::CaseInsensitiveOption);
 
-    std::vector<Raw> raws;
-    int current = -1;
-    bool inBattery = false;
-    int batteryIndent = -1;
+    const QRegularExpressionMatch chargeMatch = chargeRe.match(trimmed);
+    if (chargeMatch.hasMatch()) dev.charge = chargeMatch.captured(1).toInt();
 
-    const QStringList lines = text.split(QRegularExpression("\r?\n"));
-    for (const QString &raw : lines) {
-        const QString trimmed = raw.trimmed();
-        if (trimmed.isEmpty()) continue;
+    const QRegularExpressionMatch chargingMatch = chargingRe.match(trimmed);
+    if (chargingMatch.hasMatch()) dev.charging = chargingMatch.captured(1).toLower() == "true";
+}
 
-        int indent = 0;
-        while (indent < raw.size() && (raw[indent] == ' ' || raw[indent] == '\t')) ++indent;
+void parseRazerLine(RazerParseState &s, const QString &raw) {
+    const QString trimmed = raw.trimmed();
+    if (trimmed.isEmpty()) return;
 
-        // Device headers sit at column 0, e.g. "Razer DeathAdder V2 Pro (Wireless):"
-        if (indent == 0) {
-            if (trimmed.startsWith("Razer") && trimmed.endsWith(':')) {
-                raws.push_back({trimmed.chopped(1), -1, false});
-                current = static_cast<int>(raws.size()) - 1;
-            } else {
-                current = -1;
-            }
-            inBattery = false;
-            batteryIndent = -1;
-            continue;
-        }
-
-        if (current < 0) continue;
-
-        if (trimmed == "battery:") {
-            inBattery = true;
-            batteryIndent = indent;
-            continue;
-        }
-
-        if (inBattery && indent <= batteryIndent) {
-            inBattery = false;
-            batteryIndent = -1;
-        }
-
-        if (inBattery) {
-            const QRegularExpressionMatch chargeMatch = chargeRe.match(trimmed);
-            if (chargeMatch.hasMatch()) raws[current].charge = chargeMatch.captured(1).toInt();
-
-            const QRegularExpressionMatch chargingMatch = chargingRe.match(trimmed);
-            if (chargingMatch.hasMatch()) raws[current].charging = chargingMatch.captured(1).toLower() == "true";
-        }
+    const int indent = indentOf(raw);
+    if (indent == 0) {
+        parseRazerHeader(s, trimmed);
+        return;
     }
 
+    if (s.current < 0) return;
+
+    if (trimmed == "battery:") {
+        s.inBattery = true;
+        s.batteryIndent = indent;
+        return;
+    }
+
+    if (s.inBattery && indent <= s.batteryIndent) {
+        s.inBattery = false;
+        s.batteryIndent = -1;
+    }
+
+    if (s.inBattery) parseRazerBatteryField(s.raws[s.current], trimmed);
+}
+
+// Skips devices with no charge line, and idle devices reporting 0% (typically asleep or disconnected).
+bool isReportable(const RazerRaw &r) {
+    if (r.charge < 0) return false;
+    return r.charge > 0 || r.charging;
+}
+
+} // namespace
+
+std::vector<Battery::Device> Battery::parseRazerList(const QString &text) {
+    RazerParseState state;
+
+    const QStringList lines = text.split(QRegularExpression("\r?\n"));
+    for (const QString &line : lines) { parseRazerLine(state, line); }
+
     std::vector<Device> devices;
-    for (const Raw &r : raws) {
-        if (r.charge < 0) continue;
-        if (!(r.charge > 0 || r.charging)) continue;
-        devices.push_back({r.name, r.charge, kRazerIcon, r.charging});
+    for (const RazerRaw &r : state.raws) {
+        if (isReportable(r)) { devices.push_back({r.name, r.charge, kRazerIcon, r.charging}); }
     }
     return devices;
 }
@@ -220,7 +247,7 @@ void Battery::onHeadsetFinished() {
     const QJsonDocument doc = QJsonDocument::fromJson(m_headsetProbe.readAllStandardOutput());
     const QJsonArray devices = doc.object().value("devices").toArray();
 
-    for (const QJsonValue &value : devices) {
+    for (const auto &value : devices) {
         const QJsonObject dev = value.toObject();
         const QJsonValue batteryVal = dev.value("battery");
         if (!batteryVal.isObject()) continue;
@@ -278,18 +305,20 @@ void Battery::checkChargeChanges(const std::vector<Device> &devices) {
         // Only compare against a previous state. A device's first sighting is silent, which also keeps
         // startup quiet while the probes finish one by one.
         const auto it = m_lastCharging.constFind(dev.name);
-        if (it != m_lastCharging.constEnd() && it.value() != dev.charging)
+        if (it != m_lastCharging.constEnd() && it.value() != dev.charging) {
             emit deviceChargingChanged(dev.name, dev.icon, dev.percent, dev.charging);
+        }
 
         m_lastCharging.insert(dev.name, dev.charging);
     }
 
     // Forget devices that disappeared, so a reconnect doesn't compare against stale state.
     for (auto it = m_lastCharging.begin(); it != m_lastCharging.end();) {
-        if (!present.contains(it.key()))
+        if (!present.contains(it.key())) {
             it = m_lastCharging.erase(it);
-        else
+        } else {
             ++it;
+        }
     }
 }
 
@@ -347,7 +376,7 @@ void Battery::setPowerProfile(const QString &profile) {
     auto *proc = new QProcess(this);
     ++m_pendingProfileSets;
 
-    auto done = [this, proc]() {
+    auto done = [this, proc] {
         proc->deleteLater();
         if (--m_pendingProfileSets > 0) return;
 

@@ -83,7 +83,7 @@ void Brightness::detectBacklightDevice() {
         int maxRaw = 0;
         if (!readIntFile(devicePath + "/max_brightness", &maxRaw) || maxRaw <= 0) continue;
 
-        m_backlightPath = devicePath;
+        m_backlightPath = std::move(devicePath);
         m_backlightMaxRaw = maxRaw;
         m_hasBacklight = true;
         break;
@@ -129,12 +129,12 @@ void Brightness::onBacklightFileChanged(const QString &path) {
     refreshBrightness();
 }
 
-void Brightness::setBrightness(qreal v) {
+void Brightness::setBrightness(qreal val) {
     if (!m_hasBacklight) return;
 
-    v = std::clamp(v, 0.0, 1.0);
-    m_brightnessPercent = static_cast<int>(std::lround(v * 100.0));
-    m_pendingRawBrightness = static_cast<int>(std::lround(v * static_cast<double>(m_backlightMaxRaw)));
+    val = std::clamp(val, 0.0, 1.0);
+    m_brightnessPercent = static_cast<int>(std::lround(val * 100.0));
+    m_pendingRawBrightness = static_cast<int>(std::lround(val * static_cast<double>(m_backlightMaxRaw)));
     emit brightnessChanged();
 
     m_brightnessWriteDebounce.start();
@@ -146,7 +146,7 @@ void Brightness::writeBrightness() {
 }
 
 int Brightness::currentKelvin() const {
-    return static_cast<int>(std::lround(kMaxKelvin - m_nightlightWarmth * (kMaxKelvin - kMinKelvin)));
+    return static_cast<int>(std::lround(kMaxKelvin - (m_nightlightWarmth * (kMaxKelvin - kMinKelvin))));
 }
 
 void Brightness::toggleNightlight() {
@@ -155,13 +155,13 @@ void Brightness::toggleNightlight() {
     applyNightlight();
 }
 
-void Brightness::setNightlightWarmth(qreal v) {
-    m_nightlightWarmth = std::clamp(v, 0.0, 1.0);
+void Brightness::setNightlightWarmth(qreal val) {
+    m_nightlightWarmth = std::clamp(val, 0.0, 1.0);
     emit nightlightChanged();
     if (m_nightlightEnabled) m_nightlightWriteDebounce.start();
 }
 
-void Brightness::applyNightlight() {
+void Brightness::applyNightlight() const {
     if (m_nightlightEnabled) {
         QProcess::startDetached("hyprctl", {"hyprsunset", "temperature", QString::number(currentKelvin())});
     } else {
@@ -184,7 +184,7 @@ void Brightness::detectKeyboardBacklightDevice() {
         int maxRaw = 0;
         if (!readIntFile(devicePath + "/max_brightness", &maxRaw) || maxRaw <= 0) continue;
 
-        m_keyboardPath = devicePath;
+        m_keyboardPath = std::move(devicePath);
         m_keyboardMaxRaw = maxRaw;
         m_hasKeyboardBacklight = true;
         break;
@@ -213,10 +213,10 @@ int Brightness::keyboardBacklightValue() const {
     return static_cast<int>(std::lround(m_keyboardValue * static_cast<double>(m_keyboardMaxRaw)));
 }
 
-void Brightness::updateKeyboardBacklightValue(qreal v) {
+void Brightness::updateKeyboardBacklightValue(qreal val) {
     if (!m_hasKeyboardBacklight) return;
 
-    m_keyboardValue = std::clamp(v, 0.0, 1.0);
+    m_keyboardValue = std::clamp(val, 0.0, 1.0);
     emit keyboardBacklightChanged();
     m_keyboardWriteDebounce.start();
 }
@@ -240,7 +240,7 @@ void Brightness::detectCapsLockDevice() {
         int val = 0;
         if (!readIntFile(devicePath + "/brightness", &val)) continue;
 
-        m_capsLockPath = devicePath;
+        m_capsLockPath = std::move(devicePath);
         m_hasCapsLock = true;
         break;
     }
@@ -290,7 +290,7 @@ void Brightness::detectNumLockDevice() {
         int val = 0;
         if (!readIntFile(devicePath + "/brightness", &val)) continue;
 
-        m_numLockPath = devicePath;
+        m_numLockPath = std::move(devicePath);
         m_hasNumLock = true;
         break;
     }

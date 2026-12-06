@@ -10,9 +10,10 @@
 #include <QTimer>
 #include <QVariantList>
 #include <chrono>
+#include <filesystem>
 #include <vector>
 
-typedef struct {
+struct SystemStats {
     double cpuTemp;
     double cpuUsage;
     double memTotal;
@@ -25,17 +26,17 @@ typedef struct {
     double loadAvg15;
     double netRxBytesPerSec;
     double netTxBytesPerSec;
-} SystemStats;
+};
 
 Q_DECLARE_METATYPE(SystemStats)
 
 // One real, physical partition discovered from /proc/mounts.
-typedef struct {
+struct PartitionStats {
     QString device;     // e.g. /dev/nvme0n1p2
     QString mountpoint; // e.g. / or /home
     double total;       // GB
     double used;        // GB
-} PartitionStats;
+};
 
 // Does the actual (blocking) work of polling /proc, /sys, and spawning
 // nvidia-smi. Lives on a dedicated QThread so none of this can stall the
@@ -77,7 +78,7 @@ private:
 
     void getPartitions();
     std::vector<PartitionStats> m_partitions;
-    QVariantList partitionsAsVariantList() const;
+    [[nodiscard]] QVariantList partitionsAsVariantList() const;
 
     unsigned long long m_prevRxBytes = 0;
     unsigned long long m_prevTxBytes = 0;
@@ -86,10 +87,14 @@ private:
 
     // GPU stats: supports NVIDIA (via nvidia-smi) and other vendors
     // (AMD/Intel) via sysfs.
-    enum class GpuBackend { Unknown, None, Nvidia, Amd, Intel };
+    enum class GpuBackend : std::uint8_t { Unknown, None, Nvidia, Amd, Intel };
     GpuBackend m_gpuBackend = GpuBackend::Unknown;
     QString m_gpuHwmonTempPath;   // cached sysfs path, AMD/Intel with hwmon support
     QString m_gpuBusyPercentPath; // cached sysfs path, AMD/Intel with hwmon support
+
+    bool detectNvidia();
+    bool detectAmdCard(const std::filesystem::path &cardPath);
+    bool detectIntelCard(const std::filesystem::path &cardPath);
 
     // Fallback path for plain i915 Intel GPUs (most integrated "Arc
     // Graphics" iGPUs) that don't expose gpu_busy_percent or a GPU hwmon
@@ -131,24 +136,24 @@ public:
     explicit SystemMonitor(QObject *parent = nullptr);
     ~SystemMonitor() override;
 
-    bool lowPowerMode() const {
+    [[nodiscard]] bool lowPowerMode() const {
         return m_lowPowerMode;
     }
     Q_INVOKABLE void setLowPowerMode(bool enabled);
 
-    double cpuTemp() const;
-    double cpuUsage() const;
-    double memTotal() const;
-    double memUsed() const;
-    double gpuTemp() const;
-    double gpuUsage() const;
-    double uptimeSeconds() const;
-    double loadAvg1() const;
-    double loadAvg5() const;
-    double loadAvg15() const;
-    QVariantList partitions() const;
-    double netRxBytesPerSec() const;
-    double netTxBytesPerSec() const;
+    [[nodiscard]] double cpuTemp() const;
+    [[nodiscard]] double cpuUsage() const;
+    [[nodiscard]] double memTotal() const;
+    [[nodiscard]] double memUsed() const;
+    [[nodiscard]] double gpuTemp() const;
+    [[nodiscard]] double gpuUsage() const;
+    [[nodiscard]] double uptimeSeconds() const;
+    [[nodiscard]] double loadAvg1() const;
+    [[nodiscard]] double loadAvg5() const;
+    [[nodiscard]] double loadAvg15() const;
+    [[nodiscard]] QVariantList partitions() const;
+    [[nodiscard]] double netRxBytesPerSec() const;
+    [[nodiscard]] double netTxBytesPerSec() const;
 
 signals:
     void systemChanged();

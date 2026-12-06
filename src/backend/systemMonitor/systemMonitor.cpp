@@ -2,28 +2,19 @@
 
 #include "systemMonitor.hpp"
 
+#include <QProcess>
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <memory>
 #include <qnamespace.h>
 #include <sstream>
-#include <stdio.h>
 #include <string>
 #include <unordered_set>
 
 namespace {
-
-struct PcloseDeleter {
-    void operator()(FILE *fp) const {
-        if (fp) { pclose(fp); }
-    }
-};
 
 void populate_defaults(SystemStats *systemStats) {
     systemStats->cpuTemp = -1.0;
@@ -40,18 +31,26 @@ void populate_defaults(SystemStats *systemStats) {
     systemStats->netTxBytesPerSec = -1.0;
 }
 
-// Runs a shell command and returns its stdout, or empty string on failure.
-std::string runCommand(const std::string &cmd) {
-    std::array<char, 256> buffer;
-    std::string result;
-    // Redirect stderr to /dev/null so a missing binary doesn't spam the console.
-    std::string fullCmd = cmd + " 2>/dev/null";
+// Runs a program directly (no shell) and returns its stdout, or an empty
+// string on failure or timeout.
+std::string runProgram(const QString &program, const QStringList &args) {
+    QProcess proc;
+    proc.setStandardErrorFile(QProcess::nullDevice()); // replaces "2>/dev/null"
+    proc.start(program, args);
+    if (!proc.waitForFinished(2000)) {
+        proc.kill();
+        proc.waitForFinished();
+        return {};
+    }
+    if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) return {};
+    return proc.readAllStandardOutput().toStdString();
+}
 
-    std::unique_ptr<FILE, PcloseDeleter> pipe(popen(fullCmd.c_str(), "r"));
-    if (!pipe) return result;
-
-    while (fgets(buffer.data(), static_cast<int>(buffer.size()), pipe.get()) != nullptr) { result += buffer.data(); }
-    return result;
+std::string runNvidiaSmi() {
+    return runProgram(QStringLiteral("nvidia-smi"), {
+                                                        QStringLiteral("--query-gpu=temperature.gpu,utilization.gpu"),
+                                                        QStringLiteral("--format=csv,noheader,nounits"),
+                                                    });
 }
 
 double roundToTenth(double value) {
@@ -61,9 +60,10 @@ double roundToTenth(double value) {
 // Only these fstypes count as "real" partitions worth showing. Everything else
 // (tmpfs, proc, sysfs, overlay, squashfs snap mounts, cgroup, etc.) not counted.
 bool isRealFilesystem(const std::string &fstype) {
-    static const std::unordered_set<std::string> realFsTypes = {"ext2", "ext3",  "ext4",     "xfs",     "btrfs",
-                                                                "f2fs", "jfs",   "reiserfs", "vfat",    "exfat",
-                                                                "ntfs", "ntfs3", "zfs",      "hfsplus", "apfs"};
+    static const std::unordered_set<std::string> realFsTypes = {
+        "ext2", "ext3",  "ext4", "xfs",   "btrfs", "f2fs",    "jfs",  "reiserfs",
+        "vfat", "exfat", "ntfs", "ntfs3", "zfs",   "hfsplus", "apfs",
+    };
     return realFsTypes.count(fstype) > 0;
 }
 
@@ -78,7 +78,7 @@ struct MountKey {
 };
 struct MountKeyHash {
     size_t operator()(const MountKey &k) const {
-        return std::hash<std::string>()(k.device) ^ (std::hash<std::string>()(k.mountpoint) << 1);
+        return std::hash<std::string>()(k.device) ^ (std::hash<std::string>()(k.mountpoint) << 1U);
     }
 };
 
@@ -87,9 +87,9 @@ std::string unescapeMountField(const std::string &field) {
     std::string result;
     result.reserve(field.size());
     for (size_t i = 0; i < field.size(); ++i) {
-        if (field[i] == '\\' && i + 3 < field.size() && isdigit(field[i + 1]) && isdigit(field[i + 2]) &&
-            isdigit(field[i + 3])) {
-            int code = (field[i + 1] - '0') * 64 + (field[i + 2] - '0') * 8 + (field[i + 3] - '0');
+        if (field[i] == '\\' && i + 3 < field.size() && (isdigit(field[i + 1]) != 0) && (isdigit(field[i + 2]) != 0) &&
+            (isdigit(field[i + 3]) != 0)) {
+            int code = ((field[i + 1] - '0') * 64) + ((field[i + 2] - '0') * 8) + (field[i + 3] - '0');
             result += static_cast<char>(code);
             i += 3;
         } else {
@@ -97,6 +97,45 @@ std::string unescapeMountField(const std::string &field) {
         }
     }
     return result;
+}
+
+bool pathExists(const std::filesystem::path &p) {
+    std::error_code ec;
+    return std::filesystem::exists(p, ec);
+}
+
+// First hwmon*/temp1_input under devicePath/hwmon, or an empty path.
+std::filesystem::path findHwmonTemp(const std::filesystem::path &devicePath) {
+    std::error_code ec;
+    for (std::filesystem::directory_iterator it(devicePath / "hwmon", ec), end; !ec && it != end; it.increment(ec)) {
+        std::filesystem::path temp = it->path() / "temp1_input";
+        if (pathExists(temp)) return temp;
+    }
+    return {};
+}
+
+// Per-GT rc6_residency_ms first, then the older top-level power/ path.
+// These live directly under the card directory, not under device/.
+std::filesystem::path findRc6Path(const std::filesystem::path &cardPath) {
+    std::error_code ec;
+    for (std::filesystem::directory_iterator it(cardPath / "gt", ec), end; !ec && it != end; it.increment(ec)) {
+        std::filesystem::path candidate = it->path() / "rc6_residency_ms";
+        if (pathExists(candidate)) return candidate;
+    }
+    std::filesystem::path legacy = cardPath / "power" / "rc6_residency_ms";
+    return pathExists(legacy) ? legacy : std::filesystem::path{};
+}
+
+std::string readVendor(const std::filesystem::path &devicePath) {
+    std::ifstream file(devicePath / "vendor");
+    std::string vendor;
+    if (!(file >> vendor)) return {};
+    return vendor;
+}
+
+// Only bare "cardN" entries, not render nodes or connectors like card0-DP-1.
+bool isPlainCardEntry(const std::string &name) {
+    return name.rfind("card", 0) == 0 && name.find('-') == std::string::npos;
 }
 
 } // namespace
@@ -123,7 +162,7 @@ void SystemMonitorWorker::start() {
 void SystemMonitorWorker::setLowPowerMode(bool enabled) {
     if (m_lowPower == enabled) return;
     m_lowPower = enabled;
-    if (m_timer) m_timer->setInterval(enabled ? 5000 : 1000);
+    if (m_timer != nullptr) m_timer->setInterval(enabled ? 5000 : 1000);
 }
 
 void SystemMonitorWorker::getCpuTemp() {
@@ -164,7 +203,8 @@ void SystemMonitorWorker::calculateCpuUsage() {
     if (std::getline(stat_file, line)) {
         std::istringstream ss(line);
         std::string cpu;
-        unsigned long long user, nice, system, idle, iowait, irq, softirq, steal;
+        unsigned long long user, nice, system, idle;    // NOLINT(readability-isolate-declaration)
+        unsigned long long iowait, irq, softirq, steal; // NOLINT(readability-isolate-declaration)
         ss >> cpu >> user >> nice >> system >> idle >> iowait >> irq >> softirq >> steal;
 
         unsigned long long idle_time = idle + iowait;
@@ -239,7 +279,7 @@ void SystemMonitorWorker::getLoadAverage() {
     std::ifstream loadavg_file("/proc/loadavg");
     if (!loadavg_file.is_open()) return;
 
-    double load1 = 0.0, load5 = 0.0, load15 = 0.0;
+    double load1 = 0.0, load5 = 0.0, load15 = 0.0; // NOLINT(readability-isolate-declaration)
     if (loadavg_file >> load1 >> load5 >> load15) {
         systemStats.loadAvg1 = load1;
         systemStats.loadAvg5 = load5;
@@ -260,8 +300,12 @@ void SystemMonitorWorker::getPartitions() {
     std::string line;
     while (std::getline(mounts_file, line)) {
         std::istringstream ss(line);
-        std::string device, mountpointRaw, fstype, options;
-        int dump, pass;
+        std::string device;
+        std::string mountpointRaw;
+        std::string fstype;
+        std::string options;
+        int dump;
+        int pass;
         if (!(ss >> device >> mountpointRaw >> fstype >> options >> dump >> pass)) { continue; }
 
         if (!isRealFilesystem(fstype)) continue;
@@ -269,7 +313,7 @@ void SystemMonitorWorker::getPartitions() {
         std::string mountpoint = unescapeMountField(mountpointRaw);
 
         MountKey key{device, mountpoint};
-        if (seen.count(key)) continue;
+        if (seen.count(key) != 0U) continue;
         seen.insert(key);
 
         try {
@@ -348,8 +392,8 @@ void SystemMonitorWorker::getNetworkStats() {
     if (m_hasPrevNetSample && rxTotal >= m_prevRxBytes && txTotal >= m_prevTxBytes) {
         double elapsed = std::chrono::duration<double>(now - m_prevNetSampleTime).count();
         if (elapsed > 0.0) {
-            systemStats.netRxBytesPerSec = (rxTotal - m_prevRxBytes) / elapsed;
-            systemStats.netTxBytesPerSec = (txTotal - m_prevTxBytes) / elapsed;
+            systemStats.netRxBytesPerSec = static_cast<double>(rxTotal - m_prevRxBytes) / elapsed;
+            systemStats.netTxBytesPerSec = static_cast<double>(txTotal - m_prevTxBytes) / elapsed;
         }
     }
 
@@ -359,115 +403,76 @@ void SystemMonitorWorker::getNetworkStats() {
     m_hasPrevNetSample = true;
 }
 
+bool SystemMonitorWorker::detectNvidia() {
+    if (runNvidiaSmi().empty()) return false;
+    m_gpuBackend = GpuBackend::Nvidia;
+    return true;
+}
+
+// AMD needs both gpu_busy_percent and an hwmon temp1_input.
+bool SystemMonitorWorker::detectAmdCard(const std::filesystem::path &cardPath) {
+    const std::filesystem::path devicePath = cardPath / "device";
+    const std::filesystem::path busyPath = devicePath / "gpu_busy_percent";
+    if (!pathExists(busyPath)) return false;
+
+    const std::filesystem::path tempPath = findHwmonTemp(devicePath);
+    if (tempPath.empty()) return false;
+
+    m_gpuHwmonTempPath = QString::fromStdString(tempPath.string());
+    m_gpuBusyPercentPath = QString::fromStdString(busyPath.string());
+    m_gpuBackend = GpuBackend::Amd;
+    return true;
+}
+
+// Intel: prefer the AMD-style sysfs shape, else fall back to RC6 residency.
+bool SystemMonitorWorker::detectIntelCard(const std::filesystem::path &cardPath) {
+    const std::filesystem::path devicePath = cardPath / "device";
+    const std::filesystem::path busyPath = devicePath / "gpu_busy_percent";
+
+    if (pathExists(busyPath)) {
+        const std::filesystem::path tempPath = findHwmonTemp(devicePath);
+        if (!tempPath.empty()) {
+            m_gpuHwmonTempPath = QString::fromStdString(tempPath.string());
+            m_gpuBusyPercentPath = QString::fromStdString(busyPath.string());
+            m_gpuBackend = GpuBackend::Intel;
+            return true;
+        }
+    }
+
+    const std::filesystem::path rc6Path = findRc6Path(cardPath);
+    if (rc6Path.empty()) return false;
+
+    m_gpuRc6Path = QString::fromStdString(rc6Path.string());
+    m_gpuBackend = GpuBackend::Intel;
+    return true;
+}
+
 // Figures out once which GPU backend to use, then caches it (and any
 // sysfs paths it needs) so we're not re-probing every second.
 void SystemMonitorWorker::detectGpuBackend() {
     m_gpuBackend = GpuBackend::None;
 
-    // Prefer NVIDIA via nvidia-smi when it's present, since it reports
-    // both temp and utilization directly and needs no sysfs guessing.
-    std::string nvOutput = runCommand(
-        "nvidia-smi --query-gpu=temperature.gpu,utilization.gpu --format=csv,noheader,nounits");
-    if (!nvOutput.empty()) {
-        m_gpuBackend = GpuBackend::Nvidia;
-        return;
-    }
+    // Prefer NVIDIA: nvidia-smi reports temp and usage directly.
+    if (detectNvidia()) return;
 
-    // Fall back to scanning /sys/class/drm for a card whose PCI vendor ID
-    // is AMD (0x1002) or Intel (0x8086).
-    const std::string drmRoot = "/sys/class/drm";
-    if (!std::filesystem::exists(drmRoot)) return;
+    // Otherwise scan /sys/class/drm for an AMD (0x1002) or Intel (0x8086) card.
+    std::error_code ec;
+    for (const auto &entry : std::filesystem::directory_iterator("/sys/class/drm", ec)) {
+        if (!isPlainCardEntry(entry.path().filename().string())) continue;
 
-    for (const auto &entry : std::filesystem::directory_iterator(drmRoot)) {
-        std::string name = entry.path().filename().string();
-        // Only look at bare "cardN" entries, not render nodes etc.
-        if (name.rfind("card", 0) != 0 || name.find('-') != std::string::npos) continue;
-
-        std::filesystem::path devicePath = entry.path() / "device";
-        std::ifstream vendorFile(devicePath / "vendor");
-        std::string vendor;
-        if (!vendorFile.is_open() || !(vendorFile >> vendor)) continue;
-
-        if (vendor == "0x1002") {
-            // AMD: amdgpu exposes gpu_busy_percent plus an hwmon temp1_input.
-            // Both must be present to use this card.
-            std::filesystem::path busyPath = devicePath / "gpu_busy_percent";
-            if (!std::filesystem::exists(busyPath)) continue;
-
-            std::filesystem::path hwmonRoot = devicePath / "hwmon";
-            if (!std::filesystem::exists(hwmonRoot)) continue;
-
-            for (const auto &hwmonEntry : std::filesystem::directory_iterator(hwmonRoot)) {
-                std::filesystem::path tempPath = hwmonEntry.path() / "temp1_input";
-                if (std::filesystem::exists(tempPath)) {
-                    m_gpuHwmonTempPath = QString::fromStdString(tempPath.string());
-                    m_gpuBusyPercentPath = QString::fromStdString(busyPath.string());
-                    m_gpuBackend = GpuBackend::Amd;
-                    return;
-                }
-            }
-        } else if (vendor == "0x8086") {
-            // Intel: some driver/kernel combos (newer xe/i915 builds with
-            // GPU power-capping support) expose the same gpu_busy_percent +
-            // hwmon shape AMD uses. Prefer that when it's there.
-            std::filesystem::path busyPath = devicePath / "gpu_busy_percent";
-            std::filesystem::path hwmonRoot = devicePath / "hwmon";
-            bool foundSysfsShape = false;
-
-            if (std::filesystem::exists(busyPath) && std::filesystem::exists(hwmonRoot)) {
-                for (const auto &hwmonEntry : std::filesystem::directory_iterator(hwmonRoot)) {
-                    std::filesystem::path tempPath = hwmonEntry.path() / "temp1_input";
-                    if (std::filesystem::exists(tempPath)) {
-                        m_gpuHwmonTempPath = QString::fromStdString(tempPath.string());
-                        m_gpuBusyPercentPath = QString::fromStdString(busyPath.string());
-                        foundSysfsShape = true;
-                        break;
-                    }
-                }
-            }
-
-            if (foundSysfsShape) {
-                m_gpuBackend = GpuBackend::Intel;
-                return;
-            }
-
-            // Most integrated "Arc Graphics" iGPUs (plain i915, no hwmon)
-            // don't expose either of those. Fall back to RC6 idle-residency,
-            // preferring the per-GT path and falling back to the older
-            // top-level power/ path. Note: unlike vendor/hwmon/gpu_busy_percent,
-            // these live directly under the card directory, not under device/.
-            std::filesystem::path rc6Path;
-            std::filesystem::path gtRoot = entry.path() / "gt";
-            if (std::filesystem::exists(gtRoot)) {
-                for (const auto &gtEntry : std::filesystem::directory_iterator(gtRoot)) {
-                    std::filesystem::path candidate = gtEntry.path() / "rc6_residency_ms";
-                    if (std::filesystem::exists(candidate)) {
-                        rc6Path = candidate;
-                        break;
-                    }
-                }
-            }
-            if (rc6Path.empty()) {
-                std::filesystem::path candidate = entry.path() / "power" / "rc6_residency_ms";
-                if (std::filesystem::exists(candidate)) rc6Path = candidate;
-            }
-
-            if (!rc6Path.empty()) {
-                m_gpuRc6Path = QString::fromStdString(rc6Path.string());
-                m_gpuBackend = GpuBackend::Intel;
-                return;
-            }
-        }
+        const std::string vendor = readVendor(entry.path() / "device");
+        if (vendor == "0x1002" && detectAmdCard(entry.path())) return;
+        if (vendor == "0x8086" && detectIntelCard(entry.path())) return;
     }
 }
 
 bool SystemMonitorWorker::readNvidiaGpuStats() {
-    std::string output = runCommand(
-        "nvidia-smi --query-gpu=temperature.gpu,utilization.gpu --format=csv,noheader,nounits");
+    std::string output = runNvidiaSmi();
     if (output.empty()) return false;
 
     std::istringstream ss(output);
-    std::string tempStr, usageStr;
+    std::string tempStr;
+    std::string usageStr;
     if (!std::getline(ss, tempStr, ',')) return false;
     if (!std::getline(ss, usageStr)) return false;
 
@@ -534,7 +539,7 @@ bool SystemMonitorWorker::readIntelGpuStats() {
     if (m_hasPrevGpuSample && rc6Ms >= m_prevGpuRc6Ms) {
         double elapsedMs = std::chrono::duration<double, std::milli>(now - m_prevGpuSampleTime).count();
         if (elapsedMs > 0.0) {
-            double idleMs = static_cast<double>(rc6Ms - m_prevGpuRc6Ms);
+            auto idleMs = static_cast<double>(rc6Ms - m_prevGpuRc6Ms);
             double busyPercent = 100.0 - (idleMs / elapsedMs * 100.0);
             busyPercent = std::clamp(busyPercent, 0.0, 100.0);
             systemStats.gpuUsage = roundToTenth(busyPercent);
