@@ -5,6 +5,7 @@
 #pragma once
 
 #include "convertCommon.hpp"
+
 #include <string>
 
 namespace wisp::convert {

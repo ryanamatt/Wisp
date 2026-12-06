@@ -23,5 +23,5 @@ public:
     //   { ok: bool, input: string, swatch: string,
     //     rows: [ { label, value, copy } ] }
     // When ok is false the other fields are empty.
-    Q_INVOKABLE QVariantMap convert(const QString &query) const;
+    [[nodiscard]] Q_INVOKABLE static QVariantMap convert(const QString &query);
 };
