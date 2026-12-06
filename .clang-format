@@ -27,7 +27,7 @@ DerivePointerAlignment: false
 
 # Short statements
 AllowShortBlocksOnASingleLine: true
-AllowShortFunctionsOnASingleLine: None
+AllowShortFunctionsOnASingleLine: All
 AllowShortIfStatementsOnASingleLine: true
 AllowShortLoopsOnASingleLine: true
 AllowShortEnumsOnASingleLine: true
