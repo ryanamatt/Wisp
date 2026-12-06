@@ -203,8 +203,8 @@ void SystemMonitorWorker::calculateCpuUsage() {
     if (std::getline(stat_file, line)) {
         std::istringstream ss(line);
         std::string cpu;
-        unsigned long long user, nice, system, idle, iowait, irq, softirq,
-            steal; // NOLINT(readability-isolate-declaration)
+        unsigned long long user, nice, system, idle;    // NOLINT(readability-isolate-declaration)
+        unsigned long long iowait, irq, softirq, steal; // NOLINT(readability-isolate-declaration)
         ss >> cpu >> user >> nice >> system >> idle >> iowait >> irq >> softirq >> steal;
 
         unsigned long long idle_time = idle + iowait;
