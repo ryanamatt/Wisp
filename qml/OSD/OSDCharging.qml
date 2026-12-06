@@ -10,7 +10,7 @@ OSDBase {
     Connections {
         target: Battery
         function onDeviceChargingChanged(name, icon, percent, charging) {
-            root.icon = Icons.getIcon(icon)
+            root.icon = icon
             root.barValue = percent
             root.valueText = percent + "%"
             root.show()
