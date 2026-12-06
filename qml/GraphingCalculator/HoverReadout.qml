@@ -19,8 +19,8 @@ Item {
     property point point: Qt.point(0, 0)
 
     // Same math as GraphView.toGraphX/Y, written out so bindings re-run on pan and zoom
-    readonly property real graphX: graph.centerX + (point.x - graph.width / 2) / graph.scale
-    readonly property real graphY: graph.centerY - (point.y - graph.height / 2) / graph.scale
+    readonly property real graphX: graph.centerX + (point.x - graph.width / 2) / graph.pixelsPerUnit
+    readonly property real graphY: graph.centerY - (point.y - graph.height / 2) / graph.pixelsPerUnit
 
     visible: active
 
@@ -43,7 +43,7 @@ Item {
             border.width: 2
             border.color: Colors.colors.surfaceInput
             x: root.point.x - width / 2
-            y: root.graph.height / 2 - (value - root.graph.centerY) * root.graph.scale - height / 2
+            y: root.graph.height / 2 - (value - root.graph.centerY) * root.graph.pixelsPerUnit - height / 2
         }
     }
 
