@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QQmlEngine>
 #include <QString>
+#include <cstdint>
 
 class Logger : public QObject {
     Q_OBJECT
@@ -12,7 +13,7 @@ class Logger : public QObject {
     QML_SINGLETON
 
 public:
-    enum class Level { Debug, Info, Warning, Error };
+    enum class Level : std::uint8_t { Debug, Info, Warning, Error };
     Q_ENUM(Level)
 
     explicit Logger(QObject *parent = nullptr);
@@ -32,7 +33,7 @@ public:
     Q_INVOKABLE void error(const QString &category, const QString &message);
 
     // Path the log file was opened at, useful for a "show logs" action.
-    Q_INVOKABLE QString logFilePath() const;
+    [[nodiscard]] Q_INVOKABLE static QString logFilePath();
 
 signals:
     // Emitted after every write, in case a QML log-viewer widget wants

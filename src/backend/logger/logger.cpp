@@ -41,6 +41,6 @@ void Logger::error(const QString &category, const QString &message) {
     emit messageLogged(Level::Error, category, message);
 }
 
-QString Logger::logFilePath() const {
+QString Logger::logFilePath() {
     return QString::fromStdString(wisp::log::filePath());
 }
