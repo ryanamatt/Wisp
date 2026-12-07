@@ -1,9 +1,29 @@
-name: Build
+name: Lint
 
 on:
   push:
     branches: [master]
+    paths:
+      - 'src/**'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'tools/**'
+      - '.clang-tidy'
+      - '.clang-format'
+      - '.github/workflows/lint.yaml'
   pull_request:
+    paths:
+      - 'src/**'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'tools/**'
+      - '.clang-tidy'
+      - '.clang-format'
+      - '.github/workflows/lint.yaml'
+
+concurency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -28,3 +48,7 @@ jobs:
 
       - name: Build
         run: just build
+
+      - name: Lint
+        run: just lint --check
+
