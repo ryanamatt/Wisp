@@ -21,7 +21,7 @@ on:
       - '.clang-format'
       - '.github/workflows/lint.yaml'
 
-concurency:
+concurrency:
   group: lint-${{ github.ref }}
   cancel-in-progress: true
 
