@@ -66,7 +66,7 @@ lint *args: build
 # Run's clang-tidy without building
 [group('quality')]
 lint-only *args:
-    ./tools/lint.sh
+    ./tools/lint.sh {{args}}
 
 # Verify dev tools and runtime dependencies are installed
 [group('quality')]

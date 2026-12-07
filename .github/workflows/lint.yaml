@@ -50,5 +50,5 @@ jobs:
         run: just build
 
       - name: Lint
-        run: just lint --check
+        run: just lint-only --check
 
