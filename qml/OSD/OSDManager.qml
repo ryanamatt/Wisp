@@ -92,12 +92,11 @@ Scope {
                 anchors.margins: 5
                 spacing: 2
 
-                Image {
-                    source: root.current ? root.current.icon : ""
-                    Layout.preferredWidth: rect.width * 0.15
-                    Layout.preferredHeight: Layout.preferredWidth
-                    Layout.alignment: Qt.AlignCenter
-                    fillMode: Image.PreserveAspectFit
+                TintedIcon {
+                    name: root.current ? root.current.icon : ""
+                    tint: Colors.colors.accent
+                    implicitWidth: rect.width * 0.15
+                    implicitHeight: width
                 }
 
                 UsageBar {

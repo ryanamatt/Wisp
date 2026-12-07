@@ -11,7 +11,7 @@ OSDBase {
 
     onMutedChanged: root.show()
 
-    icon: muted ? Icons.getIcon("audio/micOff") : Icons.getIcon("audio/mic")
+    icon: muted ? "audio/micOff" : "audio/mic"
 
     showBar: false
     valueText: muted ? "Muted" : "Unmuted"
