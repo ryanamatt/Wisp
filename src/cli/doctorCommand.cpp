@@ -2,6 +2,7 @@
 
 #include "cli/doctorCommand.hpp"
 
+#include <array>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -19,17 +20,27 @@ struct Dependency {
     const char *package; // Arch package that provides it
 };
 
-constexpr Dependency kRequired[] = {
-    {"Hyprland", "hyprland"}, {"quickshell", "quickshell"}, {"jq", "jq"},
-    {"awww", "awww"},         {"gcalcli", "gcalcli"},       {"curl", "curl"},
-    {"cava", "cava"},         {"pipewire", "pipewire"},     {"hyprsunset", "hyprsunset"},
-    {"cliphist", "cliphist"}, {"wl-copy", "wl-clipboard"},  {"grim", "grim"},
-    {"slurp", "slurp"},
+constexpr std::array<Dependency, 13> kRequired = {
+    {
+        {"Hyprland", "hyprland"},
+        {"quickshell", "quickshell"},
+        {"jq", "jq"},
+        {"awww", "awww"},
+        {"gcalcli", "gcalcli"},
+        {"curl", "curl"},
+        {"cava", "cava"},
+        {"pipewire", "pipewire"},
+        {"hyprsunset", "hyprsunset"},
+        {"cliphist", "cliphist"},
+        {"wl-copy", "wl-clipboard"},
+        {"grim", "grim"},
+        {"slurp", "slurp"},
+    },
 };
 
 bool onPath(const std::string &binary) {
     const char *pathEnv = std::getenv("PATH");
-    if (!pathEnv || !*pathEnv) return false;
+    if (pathEnv == nullptr || *pathEnv == '\0') return false;
 
     std::istringstream dirs(pathEnv);
     std::string dir;
@@ -46,7 +57,7 @@ bool onPath(const std::string &binary) {
 
 int runDoctorCommand() {
     // Only colorize when writing straight to a terminal.
-    const bool color = isatty(fileno(stdout));
+    const bool color = isatty(fileno(stdout)) != 0;
     const char *okTag = color ? "\033[1;32m ok \033[0m" : " ok ";
     const char *missTag = color ? "\033[1;31mmiss\033[0m" : "miss";
 
@@ -57,7 +68,7 @@ int runDoctorCommand() {
             std::cout << "  " << okTag << " " << dep.binary << "\n";
         } else {
             std::cout << "  " << missTag << " " << dep.binary << " (package: " << dep.package << ")\n";
-            missingPackages.push_back(dep.package);
+            missingPackages.emplace_back(dep.package);
         }
     }
 

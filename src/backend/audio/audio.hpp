@@ -34,47 +34,46 @@ class Audio : public QObject {
 
 public:
     explicit Audio(QObject *parent = nullptr);
-    ~Audio();
+    ~Audio() override;
 
-    bool hasSink() const {
+    [[nodiscard]] bool hasSink() const {
         return m_hasSink;
     }
-    bool sinkMuted() const {
+    [[nodiscard]] bool sinkMuted() const {
         return m_sinkMuted;
     }
-    qreal sinkVolume() const {
+    [[nodiscard]] qreal sinkVolume() const {
         return m_sinkVolume;
     }
 
-    bool hasSource() const {
+    [[nodiscard]] bool hasSource() const {
         return m_hasSource;
     }
-    bool sourceMuted() const {
+    [[nodiscard]] bool sourceMuted() const {
         return m_sourceMuted;
     }
-    qreal sourceVolume() const {
+    [[nodiscard]] qreal sourceVolume() const {
         return m_sourceVolume;
     }
 
-    QList<int> cavaBars() const {
+    [[nodiscard]] QList<int> cavaBars() const {
         return m_cavaBars;
     }
-    bool cavaFailed() const {
+    [[nodiscard]] bool cavaFailed() const {
         return m_cavaFailed;
     }
-    int cavaBarCount() const {
+    [[nodiscard]] static int cavaBarCount() {
         return kCavaBarCount;
     }
-    int cavaMaxRange() const {
+    [[nodiscard]] static int cavaMaxRange() {
         return kCavaMaxRange;
     }
 
-public slots:
-    // V is between 0..1, inclusive.
-    void setSinkVolume(qreal v);
+    // Volume is between 0..1, inclusive.
+    void setSinkVolume(qreal volume);
     void toggleSinkMute();
 
-    void setSourceVolume(qreal v);
+    void setSourceVolume(qreal volume);
     void toggleSourceMute();
 
 signals:
@@ -82,13 +81,12 @@ signals:
     void sourceChanged();
     void cavaChanged();
 
-private slots:
+private:
     void poll();
-    void writeSinkVolume();
-    void writeSourceVolume();
+    void writeSinkVolume() const;
+    void writeSourceVolume() const;
     void onCavaReadyRead();
 
-private:
     static constexpr int kPollMs = 500;
     static constexpr int kDebounceMs = 80;
     static constexpr int kCavaBarCount = 16;
@@ -98,8 +96,8 @@ private:
 
     // Polls a single node (sink or source), updating the target state and reporting whether anything actually
     // changed so the caller only emits when needed.
-    void pollNode(const QString &nodeAlias, bool *hasNode, bool *mutedOut, qreal *volumeOut, bool *changedOut);
-    void writeMute(const QString &nodeAlias, bool muted);
+    static void pollNode(const QString &nodeAlias, bool *hasNode, bool *mutedOut, qreal *volumeOut, bool *changedOut);
+    static void writeMute(const QString &nodeAlias, bool muted);
 
     QTimer m_pollTimer;
     QTimer m_sinkWriteDebounce;

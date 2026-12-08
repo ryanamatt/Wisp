@@ -28,7 +28,7 @@ class GraphView : public QQuickItem {
     Q_PROPERTY(QQmlListProperty<GraphFunction> functions READ functions NOTIFY functionsChanged)
     Q_PROPERTY(double centerX READ centerX WRITE setCenterX NOTIFY viewportChanged)
     Q_PROPERTY(double centerY READ centerY WRITE setCenterY NOTIFY viewportChanged)
-    Q_PROPERTY(double scale READ scale WRITE setScale NOTIFY viewportChanged)
+    Q_PROPERTY(double pixelsPerUnit READ pixelsPerUnit WRITE setPixelsPerUnit NOTIFY viewportChanged)
     Q_PROPERTY(double xMin READ xMin NOTIFY viewportChanged)
     Q_PROPERTY(double xMax READ xMax NOTIFY viewportChanged)
     Q_PROPERTY(double yMin READ yMin NOTIFY viewportChanged)
@@ -44,34 +44,34 @@ public:
 
     QQmlListProperty<GraphFunction> functions();
 
-    double centerX() const {
+    [[nodiscard]] double centerX() const {
         return m_centerX;
     }
 
-    double centerY() const {
+    [[nodiscard]] double centerY() const {
         return m_centerY;
     }
 
-    double scale() const {
+    [[nodiscard]] double pixelsPerUnit() const {
         return m_scale;
     }
 
     void setCenterX(double v);
     void setCenterY(double v);
-    void setScale(double v);
+    void setPixelsPerUnit(double v);
 
-    double xMin() const;
-    double xMax() const;
-    double yMin() const;
-    double yMax() const;
-    double gridStep() const;
+    [[nodiscard]] double xMin() const;
+    [[nodiscard]] double xMax() const;
+    [[nodiscard]] double yMin() const;
+    [[nodiscard]] double yMax() const;
+    [[nodiscard]] double gridStep() const;
 
-    double lineWidth() const {
+    [[nodiscard]] double lineWidth() const {
         return m_lineWidth;
     }
     void setLineWidth(double w);
 
-    bool interactive() const {
+    [[nodiscard]] bool interactive() const {
         return m_interactive;
     }
     void setInteractive(bool on);
@@ -84,10 +84,10 @@ public:
     Q_INVOKABLE void resetView();
 
     // Pixel (item) coordinates <-> graph coordinates.
-    Q_INVOKABLE double toGraphX(double px) const;
-    Q_INVOKABLE double toGraphY(double py) const;
-    Q_INVOKABLE double toPixelX(double gx) const;
-    Q_INVOKABLE double toPixelY(double gy) const;
+    [[nodiscard]] Q_INVOKABLE double toGraphX(double px) const;
+    [[nodiscard]] Q_INVOKABLE double toGraphY(double py) const;
+    [[nodiscard]] Q_INVOKABLE double toPixelX(double gx) const;
+    [[nodiscard]] Q_INVOKABLE double toPixelY(double gy) const;
 
 signals:
     void functionsChanged();
@@ -96,7 +96,7 @@ signals:
     void interactiveChanged();
 
 protected:
-    QSGNode *updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *) override;
+    QSGNode *updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData * /*unused*/) override;
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
@@ -116,7 +116,7 @@ private:
     static void functionAppend(QQmlListProperty<GraphFunction> *list, GraphFunction *fn);
     static void functionClear(QQmlListProperty<GraphFunction> *list);
 
-    PixelPoint samplePoint(const wisp::calc::Expression &expr, double px) const;
+    [[nodiscard]] PixelPoint samplePoint(const wisp::calc::Expression &expr, double px) const;
     void addSegment(const wisp::calc::Expression &expr, const PixelPoint &a, const PixelPoint &b, int depth,
                     std::vector<QSGGeometry::Point2D> &out) const;
     void addQuad(const PixelPoint &a, const PixelPoint &b, std::vector<QSGGeometry::Point2D> &out) const;

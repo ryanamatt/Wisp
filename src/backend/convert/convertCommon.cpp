@@ -1,6 +1,8 @@
 // src/backend/convert/convertCommon.cpp
 
 #include "convertCommon.hpp"
+
+#include <array>
 #include <charconv>
 #include <cmath>
 
@@ -51,10 +53,11 @@ bool parseDouble(const std::string &token, double &out) {
 
     bool sawDigit = false;
     for (char c : token) {
-        if (c >= '0' && c <= '9')
+        if (c >= '0' && c <= '9') {
             sawDigit = true;
-        else if (c != '.' && c != '+' && c != '-' && c != 'e')
+        } else if (c != '.' && c != '+' && c != '-' && c != 'e') {
             return false;
+        }
     }
     if (!sawDigit) return false;
 
@@ -75,9 +78,13 @@ bool parseDouble(const std::string &token, double &out) {
 std::string formatNumber(double v) {
     if (v == 0.0) return "0"; // also turns -0 into 0
 
-    char buf[64];
-    auto r = std::to_chars(buf, buf + sizeof(buf), v, std::chars_format::general, 12);
-    std::string s(buf, r.ptr);
+    std::array<char, 64> buf{};
+    auto [ptr, ec] = std::to_chars(buf.data(), buf.data() + buf.size(), v, std::chars_format::general, 12);
+    if (ec != std::errc{}) {
+        return {}; // handle overflow or formatting error explicitly
+    }
+
+    std::string s(buf.data(), ptr);
 
     // "1e+12" -> "1e12", "1e-05" -> "1e-5"
     size_t e = s.find('e');

@@ -1,6 +1,8 @@
 // src/backend/calculator/calcFunctions.cpp
 
 #include "calcFunctions.hpp"
+
+#include <array>
 #include <cmath>
 #include <limits>
 
@@ -53,16 +55,28 @@ double fExp(double v) {
     return std::exp(v);
 }
 
-const FunctionInfo kFunctions[] = {
-    {"sqrt", fSqrt}, {"sin", fSin},     {"cos", fCos},   {"tan", fTan}, {"asin", fAsin},
-    {"acos", fAcos}, {"atan", fAtan},   {"csc", fCsc},   {"sec", fSec}, {"cot", fCot},
-    {"ln", fLn},     {"log10", fLog10}, {"log", fLog10}, {"abs", fAbs}, {"exp", fExp},
+constexpr std::array<FunctionInfo, 15> kFunctions = {
+    FunctionInfo{"sqrt", fSqrt},
+    {"sin", fSin},
+    {"cos", fCos},
+    {"tan", fTan},
+    {"asin", fAsin},
+    {"acos", fAcos},
+    {"atan", fAtan},
+    {"csc", fCsc},
+    {"sec", fSec},
+    {"cot", fCot},
+    {"ln", fLn},
+    {"log10", fLog10},
+    {"log", fLog10},
+    {"abs", fAbs},
+    {"exp", fExp},
 };
 
 } // namespace
 
 int functionCount() {
-    return (int)(sizeof(kFunctions) / sizeof(kFunctions[0]));
+    return static_cast<int>(sizeof(kFunctions) / sizeof(kFunctions[0]));
 }
 
 const FunctionInfo &functionAt(int index) {

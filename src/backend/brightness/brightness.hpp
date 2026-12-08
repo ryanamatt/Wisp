@@ -42,70 +42,68 @@ class Brightness : public QObject {
 public:
     explicit Brightness(QObject *parent = nullptr);
 
-    bool hasBacklight() const {
+    [[nodiscard]] bool hasBacklight() const {
         return m_hasBacklight;
     }
-    int brightnessPercent() const {
+    [[nodiscard]] int brightnessPercent() const {
         return m_brightnessPercent;
     }
-    qreal brightnessValue() const {
+    [[nodiscard]] qreal brightnessValue() const {
         return m_brightnessPercent / 100.0;
     }
 
-    bool nightlightEnabled() const {
+    [[nodiscard]] bool nightlightEnabled() const {
         return m_nightlightEnabled;
     }
-    qreal nightlightWarmth() const {
+    [[nodiscard]] qreal nightlightWarmth() const {
         return m_nightlightWarmth;
     }
-    int currentKelvin() const;
-    int minKelvin() const {
+    [[nodiscard]] int currentKelvin() const;
+    [[nodiscard]] static int minKelvin() {
         return kMinKelvin;
     }
-    int maxKelvin() const {
+    [[nodiscard]] static int maxKelvin() {
         return kMaxKelvin;
     }
 
-    bool hasKeyboardBacklight() const {
+    [[nodiscard]] bool hasKeyboardBacklight() const {
         return m_hasKeyboardBacklight;
     }
-    qreal keyboardValue() const {
+    [[nodiscard]] qreal keyboardValue() const {
         return m_keyboardValue;
     }
-    int keyboardBacklightValue() const;
-    int maxKeyboardBacklightValue() const {
+    [[nodiscard]] int keyboardBacklightValue() const;
+    [[nodiscard]] int maxKeyboardBacklightValue() const {
         return m_keyboardMaxRaw;
     }
 
-    bool hasCapsLock() const {
+    [[nodiscard]] bool hasCapsLock() const {
         return m_hasCapsLock;
     }
-    bool capsLockActive() const {
+    [[nodiscard]] bool capsLockActive() const {
         return m_capsLockActive;
     }
 
-    bool hasNumLock() const {
+    [[nodiscard]] bool hasNumLock() const {
         return m_hasNumLock;
     }
 
-    bool numLockActive() const {
+    [[nodiscard]] bool numLockActive() const {
         return m_numLockActive;
     }
 
-public slots:
-    void refreshBrightness();
-    // V is beteen 0..1, inclusive
-    void setBrightness(qreal v);
+    Q_INVOKABLE void refreshBrightness();
+    // V is between 0..1, inclusive
+    Q_INVOKABLE void setBrightness(qreal val);
 
-    void toggleNightlight();
-    void setNightlightWarmth(qreal v);
+    Q_INVOKABLE void toggleNightlight();
+    Q_INVOKABLE void setNightlightWarmth(qreal val);
 
-    void refreshKeyboardBacklight();
-    void updateKeyboardBacklightValue(qreal v);
+    Q_INVOKABLE void refreshKeyboardBacklight();
+    Q_INVOKABLE void updateKeyboardBacklightValue(qreal val);
 
-    void refreshCapsLock();
-
-    void refreshNumLock();
+    Q_INVOKABLE void refreshCapsLock();
+    Q_INVOKABLE void refreshNumLock();
 
 signals:
     void brightnessChanged();
@@ -114,15 +112,14 @@ signals:
     void capsLockChanged();
     void numLockChanged();
 
-private slots:
+private:
     void onBacklightFileChanged(const QString &path);
     void writeBrightness();
-    void applyNightlight();
+    void applyNightlight() const;
     void writeKeyboardBacklight();
     void onCapsLockFileChanged(const QString &path);
     void onNumLockFileChanged(const QString &path);
 
-private:
     static constexpr int kMinKelvin = 2500;
     static constexpr int kMaxKelvin = 6500;
 

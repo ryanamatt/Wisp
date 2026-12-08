@@ -4,7 +4,7 @@
 #include "calcParser.hpp"
 #include <cmath>
 
-bool Calculator::solve(QString equation) {
+bool Calculator::solve(const QString &equation) {
     using namespace wisp::calc;
 
     ParseOptions options;
@@ -14,7 +14,7 @@ bool Calculator::solve(QString equation) {
     const Equation *eq = std::get_if<Equation>(&parsed);
 
     // Only plain numbers count: "x+1" or "y=2" is a graph, not an answer.
-    if (!eq || eq->kind != Kind::Value) return false;
+    if (eq == nullptr || eq->kind != Kind::Value) return false;
 
     double result = eq->lhs.eval(0.0, 0.0);
     if (!std::isfinite(result)) return false;

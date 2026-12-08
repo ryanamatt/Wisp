@@ -16,8 +16,8 @@ Item {
     readonly property real step: graph.gridStep
 
     // Pixel position of the axes. They can sit off-screen when panned away.
-    readonly property real axisX: graph.width / 2 - graph.centerX * graph.scale
-    readonly property real axisY: graph.height / 2 + graph.centerY * graph.scale
+    readonly property real axisX: graph.width / 2 - graph.centerX * graph.pixelsPerUnit
+    readonly property real axisY: graph.height / 2 + graph.centerY * graph.pixelsPerUnit
 
     readonly property color gridColor: Qt.rgba(Colors.colors.border.r, Colors.colors.border.g, Colors.colors.border.b, 0.55)
     readonly property color axisColor: Colors.colors.borderStrong
@@ -34,7 +34,7 @@ Item {
 
             readonly property real value: (Math.floor(root.graph.xMin / root.step) + index) * root.step
             readonly property bool isAxis: Math.abs(value) < root.step * 1e-6
-            readonly property real px: root.graph.width / 2 + (value - root.graph.centerX) * root.graph.scale
+            readonly property real px: root.graph.width / 2 + (value - root.graph.centerX) * root.graph.pixelsPerUnit
 
             Rectangle {
                 x: vLine.px - width / 2
@@ -70,7 +70,7 @@ Item {
 
             readonly property real value: (Math.floor(root.graph.yMin / root.step) + index) * root.step
             readonly property bool isAxis: Math.abs(value) < root.step * 1e-6
-            readonly property real py: root.graph.height / 2 - (value - root.graph.centerY) * root.graph.scale
+            readonly property real py: root.graph.height / 2 - (value - root.graph.centerY) * root.graph.pixelsPerUnit
 
             Rectangle {
                 y: hLine.py - height / 2

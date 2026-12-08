@@ -16,7 +16,7 @@ class WispVersion : public QObject {
 public:
     explicit WispVersion(QObject *parent = nullptr);
 
-    QString version() const;
+    [[nodiscard]] QString version() const;
 
 private:
     QString m_version;

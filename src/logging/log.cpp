@@ -10,7 +10,10 @@
 #include <iomanip>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <sstream>
+#include <string>
+#include <string_view>
 #include <sys/stat.h>
 
 namespace wisp::log {
@@ -23,7 +26,7 @@ namespace {
 constexpr std::uintmax_t kMaxLogFileBytes = 5ULL * 1024 * 1024;
 
 std::mutex g_mutex;
-std::ofstream g_file;
+std::optional<std::ofstream> g_file;
 std::filesystem::path g_path;
 bool g_writable = false;
 bool g_initialized = false;
@@ -31,22 +34,23 @@ bool g_initialized = false;
 dev_t g_dev = 0;
 ino_t g_ino = 0;
 
+std::optional<std::string> nonEmptyEnv(const char *name) {
+    const char *value = std::getenv(name);
+    if (value == nullptr || *value == '\0') return std::nullopt;
+    return std::string(value);
+}
+
 std::filesystem::path stateDir() {
-    if (const char *xdgState = std::getenv("XDG_STATE_HOME"); xdgState && *xdgState) {
-        return std::filesystem::path(xdgState) / "wisp";
-    }
-    if (const char *home = std::getenv("HOME"); home && *home) {
-        return std::filesystem::path(home) / ".local" / "state" / "wisp";
-    }
+    if (const auto xdgState = nonEmptyEnv("XDG_STATE_HOME")) { return std::filesystem::path(*xdgState) / "wisp"; }
+    if (const auto home = nonEmptyEnv("HOME")) { return std::filesystem::path(*home) / ".local" / "state" / "wisp"; }
     return std::filesystem::temp_directory_path() / "wisp";
 }
 
 // Caller must hold a mutex
 void openLogFile() {
-    if (g_file.is_open()) g_file.close();
-    g_file.clear();
-    g_file.open(g_path, std::ios::app);
-    g_writable = g_file.is_open();
+    g_file.reset(); // closes any previous file
+    g_file.emplace(g_path, std::ios::app);
+    g_writable = g_file->is_open();
 
     struct stat st{};
     if (g_writable && stat(g_path.c_str(), &st) == 0) {
@@ -109,7 +113,7 @@ std::string timestamp() {
     return ss.str();
 }
 
-std::string levelLabel(Level level) {
+std::string_view levelLabel(Level level) {
     switch (level) {
         case Level::Debug: return "DEBUG";
         case Level::Info: return "INFO ";
@@ -140,18 +144,29 @@ const char *colorForLabel(const std::string &label) {
     return "";
 }
 
-void write(Level level, const std::string &category, const std::string &message) {
-    std::lock_guard<std::mutex> lock(g_mutex);
+struct Entry {
+    Level level;
+    std::string_view category; // empty means the default "wisp" tag
+    std::string_view message;
+};
+
+void write(const Entry &entry) {
+    const std::scoped_lock lock(g_mutex);
     ensureInitialized();
     reopenIfRotated();
 
-    const std::string tag = category.empty() ? "wisp" : category;
-    const std::string plainLine = "[" + timestamp() + "] [" + levelLabel(level) + "] [" + tag + "] " + message;
+    const std::string_view tag = entry.category.empty() ? std::string_view("wisp") : entry.category;
 
-    if (g_writable) {
-        g_file << plainLine << "\n";
-        g_file.flush();
+    std::string plainLine;
+    plainLine.append("[").append(timestamp()).append("] [").append(levelLabel(entry.level));
+    plainLine.append("] [").append(tag).append("] ").append(entry.message);
+
+    if (g_writable && g_file.has_value()) {
+        *g_file << plainLine << "\n";
+        g_file->flush();
     }
+
+    const Level level = entry.level;
 
     const char *color = levelColor(level);
     const char *reset = "\033[0m";
@@ -163,35 +178,35 @@ void write(Level level, const std::string &category, const std::string &message)
 } // namespace
 
 void debug(const std::string &message) {
-    write(Level::Debug, "", message);
+    write({Level::Debug, "", message});
 }
 void debug(const std::string &category, const std::string &message) {
-    write(Level::Debug, category, message);
+    write({Level::Debug, category, message});
 }
 
 void info(const std::string &message) {
-    write(Level::Info, "", message);
+    write({Level::Info, "", message});
 }
 void info(const std::string &category, const std::string &message) {
-    write(Level::Info, category, message);
+    write({Level::Info, category, message});
 }
 
 void warning(const std::string &message) {
-    write(Level::Warning, "", message);
+    write({Level::Warning, "", message});
 }
 void warning(const std::string &category, const std::string &message) {
-    write(Level::Warning, category, message);
+    write({Level::Warning, category, message});
 }
 
 void error(const std::string &message) {
-    write(Level::Error, "", message);
+    write({Level::Error, "", message});
 }
 void error(const std::string &category, const std::string &message) {
-    write(Level::Error, category, message);
+    write({Level::Error, category, message});
 }
 
 std::string filePath() {
-    std::lock_guard<std::mutex> lock(g_mutex);
+    std::scoped_lock lock(g_mutex);
     ensureInitialized();
     return g_path.string();
 }
@@ -215,7 +230,7 @@ std::string colorizeLine(const std::string &line) {
     if (lastNonSpace != std::string::npos) label.erase(lastNonSpace + 1);
 
     const char *color = colorForLabel(label);
-    if (!*color) return line;
+    if (*color == '\0') return line;
 
     return std::string(color) + line + "\033[0m";
 }

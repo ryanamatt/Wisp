@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 // Plain C++ logging core with no Qt dependency, so both the wisp
@@ -10,7 +11,7 @@
 
 namespace wisp::log {
 
-enum class Level { Debug, Info, Warning, Error };
+enum class Level : std::uint8_t { Debug, Info, Warning, Error };
 
 void debug(const std::string &message);
 void debug(const std::string &category, const std::string &message);
