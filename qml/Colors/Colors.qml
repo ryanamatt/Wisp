@@ -5,13 +5,22 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import Wisp.Log
 
 Singleton {
     id: root
 
-    readonly property string home: Quickshell.env("HOME")
-    readonly property string config: home + "/.config/wisp"
-    readonly property string colorsPath: Quickshell.env("WISP_COLORS_PATH") || (config + "/colors.json")
+    function getColorsPath() {
+        // If it fails it just defaults back to colors
+        let path = Quickshell.env("WISP_COLORS_PATH")
+        if (!path) {
+            Logger.warning("WISP_COLORS_PATH is not set or empty in environment; falling back to default colors")
+            return null
+        }
+        return path
+    }
+
+    readonly property string colorsPath: getColorsPath()
 
     // Fallback palette
     property var colors: ({
@@ -71,7 +80,7 @@ Singleton {
 
     FileView {
         id: colorsFile
-        path: root.colorsPath
+        path: root.colorsPath ? root.colorsPath : ""
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
