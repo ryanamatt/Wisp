@@ -36,28 +36,16 @@ public:
 
     explicit Stopwatch(QObject *parent = nullptr);
 
-    [[nodiscard]] State state() const {
-        return m_state;
-    }
-    [[nodiscard]] bool idle() const {
-        return m_state == Idle;
-    }
-    [[nodiscard]] bool running() const {
-        return m_state == Running;
-    }
-    [[nodiscard]] bool paused() const {
-        return m_state == Paused;
-    }
+    [[nodiscard]] State state() const { return m_state; }
+    [[nodiscard]] bool idle() const { return m_state == Idle; }
+    [[nodiscard]] bool running() const { return m_state == Running; }
+    [[nodiscard]] bool paused() const { return m_state == Paused; }
 
-    [[nodiscard]] qint64 elapsedMs() const {
-        return m_elapsedMs;
-    }
+    [[nodiscard]] qint64 elapsedMs() const { return m_elapsedMs; }
     [[nodiscard]] QString elapsedText() const;
 
     [[nodiscard]] QVariantList laps() const;
-    [[nodiscard]] int lapCount() const {
-        return static_cast<int>(m_laps.size());
-    }
+    [[nodiscard]] int lapCount() const { return static_cast<int>(m_laps.size()); }
 
 public slots:
     void start();  // Idle -> Running from zero, Paused -> Running

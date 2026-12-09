@@ -44,17 +44,11 @@ public:
 
     QQmlListProperty<GraphFunction> functions();
 
-    [[nodiscard]] double centerX() const {
-        return m_centerX;
-    }
+    [[nodiscard]] double centerX() const { return m_centerX; }
 
-    [[nodiscard]] double centerY() const {
-        return m_centerY;
-    }
+    [[nodiscard]] double centerY() const { return m_centerY; }
 
-    [[nodiscard]] double pixelsPerUnit() const {
-        return m_scale;
-    }
+    [[nodiscard]] double pixelsPerUnit() const { return m_scale; }
 
     void setCenterX(double v);
     void setCenterY(double v);
@@ -66,14 +60,10 @@ public:
     [[nodiscard]] double yMax() const;
     [[nodiscard]] double gridStep() const;
 
-    [[nodiscard]] double lineWidth() const {
-        return m_lineWidth;
-    }
+    [[nodiscard]] double lineWidth() const { return m_lineWidth; }
     void setLineWidth(double w);
 
-    [[nodiscard]] bool interactive() const {
-        return m_interactive;
-    }
+    [[nodiscard]] bool interactive() const { return m_interactive; }
     void setInteractive(bool on);
 
     Q_INVOKABLE void addFunction(GraphFunction *fn);

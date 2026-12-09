@@ -12,48 +12,20 @@ namespace {
 
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 
-double fSqrt(double v) {
-    return v < 0.0 ? kNaN : std::sqrt(v);
-}
-double fSin(double v) {
-    return std::sin(v);
-}
-double fCos(double v) {
-    return std::cos(v);
-}
-double fTan(double v) {
-    return std::tan(v);
-}
-double fAsin(double v) {
-    return std::asin(v);
-}
-double fAcos(double v) {
-    return std::acos(v);
-}
-double fAtan(double v) {
-    return std::atan(v);
-}
-double fCsc(double v) {
-    return 1.0 / std::sin(v);
-}
-double fSec(double v) {
-    return 1.0 / std::cos(v);
-}
-double fCot(double v) {
-    return 1.0 / std::tan(v);
-}
-double fLn(double v) {
-    return v <= 0.0 ? kNaN : std::log(v);
-}
-double fLog10(double v) {
-    return v <= 0.0 ? kNaN : std::log10(v);
-}
-double fAbs(double v) {
-    return std::fabs(v);
-}
-double fExp(double v) {
-    return std::exp(v);
-}
+double fSqrt(double v) { return v < 0.0 ? kNaN : std::sqrt(v); }
+double fSin(double v) { return std::sin(v); }
+double fCos(double v) { return std::cos(v); }
+double fTan(double v) { return std::tan(v); }
+double fAsin(double v) { return std::asin(v); }
+double fAcos(double v) { return std::acos(v); }
+double fAtan(double v) { return std::atan(v); }
+double fCsc(double v) { return 1.0 / std::sin(v); }
+double fSec(double v) { return 1.0 / std::cos(v); }
+double fCot(double v) { return 1.0 / std::tan(v); }
+double fLn(double v) { return v <= 0.0 ? kNaN : std::log(v); }
+double fLog10(double v) { return v <= 0.0 ? kNaN : std::log10(v); }
+double fAbs(double v) { return std::fabs(v); }
+double fExp(double v) { return std::exp(v); }
 
 constexpr std::array<FunctionInfo, 15> kFunctions = {
     FunctionInfo{"sqrt", fSqrt},
@@ -75,13 +47,9 @@ constexpr std::array<FunctionInfo, 15> kFunctions = {
 
 } // namespace
 
-int functionCount() {
-    return static_cast<int>(sizeof(kFunctions) / sizeof(kFunctions[0]));
-}
+int functionCount() { return static_cast<int>(sizeof(kFunctions) / sizeof(kFunctions[0])); }
 
-const FunctionInfo &functionAt(int index) {
-    return kFunctions[index];
-}
+const FunctionInfo &functionAt(int index) { return kFunctions[index]; }
 
 int findFunction(std::string_view name) {
     for (int i = 0; i < functionCount(); i++) {

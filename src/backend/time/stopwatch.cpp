@@ -37,9 +37,7 @@ QString Stopwatch::formatMs(qint64 ms) {
     return QStringLiteral("%1:%2.%3").arg(m, 2, 10, QChar('0')).arg(s, 2, 10, QChar('0')).arg(c, 2, 10, QChar('0'));
 }
 
-QString Stopwatch::elapsedText() const {
-    return formatMs(m_elapsedMs);
-}
+QString Stopwatch::elapsedText() const { return formatMs(m_elapsedMs); }
 
 QVariantList Stopwatch::laps() const {
     qint64 best = -1;

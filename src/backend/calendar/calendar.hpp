@@ -65,9 +65,7 @@ private:
         QString endTime;
         QString title;
 
-        [[nodiscard]] bool isAllDay() const {
-            return startTime.isEmpty();
-        }
+        [[nodiscard]] bool isAllDay() const { return startTime.isEmpty(); }
     };
 
     void fetchMonthEvents();

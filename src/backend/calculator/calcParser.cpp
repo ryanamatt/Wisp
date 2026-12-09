@@ -78,8 +78,7 @@ void completeTokens(std::vector<Token> &tokens) {
 
 class Parser {
 public:
-    Parser(std::vector<Token> tokens, int textEnd) : m_tokens(std::move(tokens)), m_textEnd(textEnd) {
-    }
+    Parser(std::vector<Token> tokens, int textEnd) : m_tokens(std::move(tokens)), m_textEnd(textEnd) {}
 
     Equation parseEquation() {
         Equation eq;
@@ -128,22 +127,12 @@ public:
 
 private:
     // --- token helpers ---
-    [[nodiscard]] bool atEnd() const {
-        return m_pos >= m_tokens.size();
-    }
-    [[nodiscard]] const Token &cur() const {
-        return m_tokens[m_pos];
-    }
-    void advance() {
-        m_pos++;
-    }
-    [[nodiscard]] int errorPos() const {
-        return atEnd() ? m_textEnd : cur().pos;
-    }
+    [[nodiscard]] bool atEnd() const { return m_pos >= m_tokens.size(); }
+    [[nodiscard]] const Token &cur() const { return m_tokens[m_pos]; }
+    void advance() { m_pos++; }
+    [[nodiscard]] int errorPos() const { return atEnd() ? m_textEnd : cur().pos; }
 
-    [[noreturn]] void fail(const std::string &message) const {
-        throw ParseError{message, errorPos()};
-    }
+    [[noreturn]] void fail(const std::string &message) const { throw ParseError{message, errorPos()}; }
 
     // --- node helpers ---
     int add(Node n) {

@@ -42,55 +42,27 @@ class Brightness : public QObject {
 public:
     explicit Brightness(QObject *parent = nullptr);
 
-    [[nodiscard]] bool hasBacklight() const {
-        return m_hasBacklight;
-    }
-    [[nodiscard]] int brightnessPercent() const {
-        return m_brightnessPercent;
-    }
-    [[nodiscard]] qreal brightnessValue() const {
-        return m_brightnessPercent / 100.0;
-    }
+    [[nodiscard]] bool hasBacklight() const { return m_hasBacklight; }
+    [[nodiscard]] int brightnessPercent() const { return m_brightnessPercent; }
+    [[nodiscard]] qreal brightnessValue() const { return m_brightnessPercent / 100.0; }
 
-    [[nodiscard]] bool nightlightEnabled() const {
-        return m_nightlightEnabled;
-    }
-    [[nodiscard]] qreal nightlightWarmth() const {
-        return m_nightlightWarmth;
-    }
+    [[nodiscard]] bool nightlightEnabled() const { return m_nightlightEnabled; }
+    [[nodiscard]] qreal nightlightWarmth() const { return m_nightlightWarmth; }
     [[nodiscard]] int currentKelvin() const;
-    [[nodiscard]] static int minKelvin() {
-        return kMinKelvin;
-    }
-    [[nodiscard]] static int maxKelvin() {
-        return kMaxKelvin;
-    }
+    [[nodiscard]] static int minKelvin() { return kMinKelvin; }
+    [[nodiscard]] static int maxKelvin() { return kMaxKelvin; }
 
-    [[nodiscard]] bool hasKeyboardBacklight() const {
-        return m_hasKeyboardBacklight;
-    }
-    [[nodiscard]] qreal keyboardValue() const {
-        return m_keyboardValue;
-    }
+    [[nodiscard]] bool hasKeyboardBacklight() const { return m_hasKeyboardBacklight; }
+    [[nodiscard]] qreal keyboardValue() const { return m_keyboardValue; }
     [[nodiscard]] int keyboardBacklightValue() const;
-    [[nodiscard]] int maxKeyboardBacklightValue() const {
-        return m_keyboardMaxRaw;
-    }
+    [[nodiscard]] int maxKeyboardBacklightValue() const { return m_keyboardMaxRaw; }
 
-    [[nodiscard]] bool hasCapsLock() const {
-        return m_hasCapsLock;
-    }
-    [[nodiscard]] bool capsLockActive() const {
-        return m_capsLockActive;
-    }
+    [[nodiscard]] bool hasCapsLock() const { return m_hasCapsLock; }
+    [[nodiscard]] bool capsLockActive() const { return m_capsLockActive; }
 
-    [[nodiscard]] bool hasNumLock() const {
-        return m_hasNumLock;
-    }
+    [[nodiscard]] bool hasNumLock() const { return m_hasNumLock; }
 
-    [[nodiscard]] bool numLockActive() const {
-        return m_numLockActive;
-    }
+    [[nodiscard]] bool numLockActive() const { return m_numLockActive; }
 
     Q_INVOKABLE void refreshBrightness();
     // V is between 0..1, inclusive

@@ -27,17 +27,11 @@ void handleSupervisorSignal(int sig) {
 
 } // namespace
 
-bool gotTermSignal() {
-    return g_gotTermSignal != 0;
-}
+bool gotTermSignal() { return g_gotTermSignal != 0; }
 
-bool gotReloadSignal() {
-    return g_gotReloadSignal != 0;
-}
+bool gotReloadSignal() { return g_gotReloadSignal != 0; }
 
-void clearReloadSignal() {
-    g_gotReloadSignal = 0;
-}
+void clearReloadSignal() { g_gotReloadSignal = 0; }
 
 void installSupervisorSignalHandlers() {
     struct sigaction sa{};

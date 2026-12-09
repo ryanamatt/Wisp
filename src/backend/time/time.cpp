@@ -21,9 +21,7 @@ Time::Time(QObject *parent) : QObject(parent) {
     m_timer.start();
 }
 
-QString Time::time() const {
-    return m_time;
-}
+QString Time::time() const { return m_time; }
 
 void Time::setFormatOverride(const QString &format) {
     qputenv(wisp::env::kTimeFormat, format.toUtf8());

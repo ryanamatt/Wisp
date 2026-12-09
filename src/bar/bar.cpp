@@ -99,9 +99,7 @@ public:
     OutputPump(const OutputPump &) = delete;
     OutputPump &operator=(const OutputPump &) = delete;
 
-    ~OutputPump() {
-        stopAndJoin();
-    }
+    ~OutputPump() { stopAndJoin(); }
 
     void start(int readFd) {
         fd_ = readFd;
@@ -231,9 +229,7 @@ struct BarPaths {
     const std::string &colorsPath;
 };
 
-std::string orNone(const std::string &value) {
-    return value.empty() ? "<none>" : value;
-}
+std::string orNone(const std::string &value) { return value.empty() ? "<none>" : value; }
 
 // Returns false (after logging why) if the bar cannot be started.
 bool checkPreconditions(const BarPaths &paths) {

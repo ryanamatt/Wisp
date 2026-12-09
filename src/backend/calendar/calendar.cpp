@@ -94,21 +94,13 @@ QString Calendar::displayedMonthName() const {
     return QLocale::system().toString(d, "MMMM yyyy");
 }
 
-QVariantList Calendar::monthDays() const {
-    return m_monthDays;
-}
+QVariantList Calendar::monthDays() const { return m_monthDays; }
 
-QVariantList Calendar::upcomingEvents() const {
-    return m_upcomingEvents;
-}
+QVariantList Calendar::upcomingEvents() const { return m_upcomingEvents; }
 
-bool Calendar::loading() const {
-    return m_monthLoading || m_upcomingLoading;
-}
+bool Calendar::loading() const { return m_monthLoading || m_upcomingLoading; }
 
-QString Calendar::error() const {
-    return m_error;
-}
+QString Calendar::error() const { return m_error; }
 
 bool Calendar::isCurrentMonth() const {
     const QDate today = QDate::currentDate();

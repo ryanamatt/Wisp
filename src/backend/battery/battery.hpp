@@ -44,31 +44,15 @@ class Battery : public QObject {
 public:
     explicit Battery(QObject *parent = nullptr);
 
-    [[nodiscard]] QVariantList accessories() const {
-        return m_accessories;
-    }
-    [[nodiscard]] bool hasLaptopBattery() const {
-        return m_hasLaptopBattery;
-    }
-    [[nodiscard]] QVariantMap laptopBattery() const {
-        return m_laptopBattery;
-    }
-    [[nodiscard]] int warnPercent() const {
-        return m_warnPercent;
-    }
+    [[nodiscard]] QVariantList accessories() const { return m_accessories; }
+    [[nodiscard]] bool hasLaptopBattery() const { return m_hasLaptopBattery; }
+    [[nodiscard]] QVariantMap laptopBattery() const { return m_laptopBattery; }
+    [[nodiscard]] int warnPercent() const { return m_warnPercent; }
 
-    [[nodiscard]] bool hasPowerProfiles() const {
-        return !m_powerProfile.isEmpty();
-    }
-    [[nodiscard]] QString powerProfile() const {
-        return m_powerProfile;
-    }
-    [[nodiscard]] QStringList availableProfiles() const {
-        return m_availableProfiles;
-    }
-    [[nodiscard]] bool autoPowerSaver() const {
-        return m_autoPowerSaver;
-    }
+    [[nodiscard]] bool hasPowerProfiles() const { return !m_powerProfile.isEmpty(); }
+    [[nodiscard]] QString powerProfile() const { return m_powerProfile; }
+    [[nodiscard]] QStringList availableProfiles() const { return m_availableProfiles; }
+    [[nodiscard]] bool autoPowerSaver() const { return m_autoPowerSaver; }
 
     void setWarnPercent(int percent);
     void setAutoPowerSaver(bool enabled);

@@ -37,15 +37,9 @@ public:
     Expression() = default;
     Expression(std::vector<Node> nodes, int root);
 
-    [[nodiscard]] bool empty() const {
-        return m_root < 0;
-    }
-    [[nodiscard]] bool usesX() const {
-        return m_usesX;
-    }
-    [[nodiscard]] bool usesY() const {
-        return m_usesY;
-    }
+    [[nodiscard]] bool empty() const { return m_root < 0; }
+    [[nodiscard]] bool usesX() const { return m_usesX; }
+    [[nodiscard]] bool usesY() const { return m_usesY; }
 
     // True if the whole expression is just the variable y.
     [[nodiscard]] bool isBareY() const;

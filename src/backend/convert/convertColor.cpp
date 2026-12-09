@@ -11,13 +11,9 @@ namespace wisp::convert {
 
 namespace {
 
-bool isHexDigit(char c) {
-    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
-}
+bool isHexDigit(char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); }
 
-int hexValue(char c) {
-    return (c >= '0' && c <= '9') ? c - '0' : c - 'a' + 10;
-}
+int hexValue(char c) { return (c >= '0' && c <= '9') ? c - '0' : c - 'a' + 10; }
 
 struct Hsl {
     int h = 0;

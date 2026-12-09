@@ -85,13 +85,9 @@ std::filesystem::path runtimeDir() {
     return std::filesystem::temp_directory_path() / "wisp";
 }
 
-std::filesystem::path pidFilePath() {
-    return runtimeDir() / "wisp.pid";
-}
+std::filesystem::path pidFilePath() { return runtimeDir() / "wisp.pid"; }
 
-std::filesystem::path versionFilePath() {
-    return runtimeDir() / "wisp.version";
-}
+std::filesystem::path versionFilePath() { return runtimeDir() / "wisp.version"; }
 
 void writePidFile(pid_t pid) {
     std::error_code ec;

@@ -177,33 +177,17 @@ void write(const Entry &entry) {
 
 } // namespace
 
-void debug(const std::string &message) {
-    write({Level::Debug, "", message});
-}
-void debug(const std::string &category, const std::string &message) {
-    write({Level::Debug, category, message});
-}
+void debug(const std::string &message) { write({Level::Debug, "", message}); }
+void debug(const std::string &category, const std::string &message) { write({Level::Debug, category, message}); }
 
-void info(const std::string &message) {
-    write({Level::Info, "", message});
-}
-void info(const std::string &category, const std::string &message) {
-    write({Level::Info, category, message});
-}
+void info(const std::string &message) { write({Level::Info, "", message}); }
+void info(const std::string &category, const std::string &message) { write({Level::Info, category, message}); }
 
-void warning(const std::string &message) {
-    write({Level::Warning, "", message});
-}
-void warning(const std::string &category, const std::string &message) {
-    write({Level::Warning, category, message});
-}
+void warning(const std::string &message) { write({Level::Warning, "", message}); }
+void warning(const std::string &category, const std::string &message) { write({Level::Warning, category, message}); }
 
-void error(const std::string &message) {
-    write({Level::Error, "", message});
-}
-void error(const std::string &category, const std::string &message) {
-    write({Level::Error, category, message});
-}
+void error(const std::string &message) { write({Level::Error, "", message}); }
+void error(const std::string &category, const std::string &message) { write({Level::Error, category, message}); }
 
 std::string filePath() {
     std::scoped_lock lock(g_mutex);

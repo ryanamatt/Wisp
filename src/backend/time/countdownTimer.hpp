@@ -37,29 +37,15 @@ public:
 
     explicit CountdownTimer(QObject *parent = nullptr);
 
-    [[nodiscard]] State state() const {
-        return m_state;
-    }
-    [[nodiscard]] bool idle() const {
-        return m_state == Idle;
-    }
-    [[nodiscard]] bool running() const {
-        return m_state == Running;
-    }
-    [[nodiscard]] bool paused() const {
-        return m_state == Paused;
-    }
-    [[nodiscard]] bool finished() const {
-        return m_state == Finished;
-    }
+    [[nodiscard]] State state() const { return m_state; }
+    [[nodiscard]] bool idle() const { return m_state == Idle; }
+    [[nodiscard]] bool running() const { return m_state == Running; }
+    [[nodiscard]] bool paused() const { return m_state == Paused; }
+    [[nodiscard]] bool finished() const { return m_state == Finished; }
 
-    [[nodiscard]] qint64 totalMs() const {
-        return m_totalMs;
-    }
+    [[nodiscard]] qint64 totalMs() const { return m_totalMs; }
     [[nodiscard]] QString totalText() const;
-    [[nodiscard]] qint64 remainingMs() const {
-        return m_remainingMs;
-    }
+    [[nodiscard]] qint64 remainingMs() const { return m_remainingMs; }
     [[nodiscard]] QString remainingText() const;
     [[nodiscard]] qreal progress() const;
 

@@ -79,13 +79,9 @@ QString CountdownTimer::formatMs(qint64 ms) {
     return QStringLiteral("%1:%2").arg(m, 2, 10, QChar('0')).arg(s, 2, 10, QChar('0'));
 }
 
-QString CountdownTimer::totalText() const {
-    return formatMs(m_totalMs);
-}
+QString CountdownTimer::totalText() const { return formatMs(m_totalMs); }
 
-QString CountdownTimer::remainingText() const {
-    return formatMs(m_remainingMs);
-}
+QString CountdownTimer::remainingText() const { return formatMs(m_remainingMs); }
 
 qreal CountdownTimer::progress() const {
     if (m_totalMs <= 0) return 0.0;

@@ -16,18 +16,10 @@ constexpr double kE = 2.71828182845904523536;
 // Protects the recursive parser and evaluator from absurd input.
 constexpr size_t kMaxTokens = 2000;
 
-bool isDigit(char c) {
-    return std::isdigit(static_cast<unsigned char>(c)) != 0;
-}
-bool isAlpha(char c) {
-    return std::isalpha(static_cast<unsigned char>(c)) != 0;
-}
-bool isSpace(char c) {
-    return std::isspace(static_cast<unsigned char>(c)) != 0;
-}
-bool isNumberChar(char c) {
-    return isDigit(c) || c == '.';
-}
+bool isDigit(char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }
+bool isAlpha(char c) { return std::isalpha(static_cast<unsigned char>(c)) != 0; }
+bool isSpace(char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; }
+bool isNumberChar(char c) { return isDigit(c) || c == '.'; }
 
 // One name the lexer can pull out of a run of letters.
 struct Word {
@@ -58,9 +50,7 @@ bool matchWord(std::string_view text, Word &out) {
     return found;
 }
 
-[[noreturn]] void fail(const char *message, int pos) {
-    throw ParseError{message, pos};
-}
+[[noreturn]] void fail(const char *message, int pos) { throw ParseError{message, pos}; }
 
 // Maps a one character operator to its token type. Returns false if ch is not one.
 bool singleCharType(char ch, TokenType &out) {
@@ -81,8 +71,7 @@ bool singleCharType(char ch, TokenType &out) {
 
 class Lexer {
 public:
-    explicit Lexer(std::string_view source) : text(source) {
-    }
+    explicit Lexer(std::string_view source) : text(source) {}
 
     std::vector<Token> run() {
         while (i < text.size()) {
@@ -208,8 +197,6 @@ private:
 
 } // namespace
 
-std::vector<Token> tokenize(std::string_view text) {
-    return Lexer(text).run();
-}
+std::vector<Token> tokenize(std::string_view text) { return Lexer(text).run(); }
 
 } // namespace wisp::calc

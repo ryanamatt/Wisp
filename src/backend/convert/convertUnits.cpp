@@ -183,13 +183,9 @@ const Unit *findUnit(const std::string &name) {
     return it == aliasMap().end() ? nullptr : it->second;
 }
 
-double toBase(const Unit &u, double x) {
-    return (x + u.offset) * u.scale;
-}
+double toBase(const Unit &u, double x) { return (x + u.offset) * u.scale; }
 
-double fromBase(const Unit &u, double b) {
-    return (b / u.scale) - u.offset;
-}
+double fromBase(const Unit &u, double b) { return (b / u.scale) - u.offset; }
 
 Row makeRow(const Unit &u, double base) {
     std::string v = formatNumber(fromBase(u, base));
@@ -198,9 +194,7 @@ Row makeRow(const Unit &u, double base) {
 
 } // namespace
 
-bool isUnitName(const std::string &name) {
-    return findUnit(name) != nullptr;
-}
+bool isUnitName(const std::string &name) { return findUnit(name) != nullptr; }
 
 bool runUnits(double value, const std::string &from, const std::string &to, Result &out) {
     const Unit *f = findUnit(from);

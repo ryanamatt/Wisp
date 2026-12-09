@@ -15,9 +15,7 @@ namespace wisp::convert {
 
 namespace {
 
-bool startsWith(const std::string &s, const std::string &prefix) {
-    return s.compare(0, prefix.size(), prefix) == 0;
-}
+bool startsWith(const std::string &s, const std::string &prefix) { return s.compare(0, prefix.size(), prefix) == 0; }
 
 // "to" is filler: "5 km to mi" is the same as "5 km mi".
 std::vector<std::string> dropFiller(std::vector<std::string> tokens) {
@@ -72,9 +70,7 @@ void splitGluedUnit(std::string &value, std::vector<std::string> &units) {
     }
 }
 
-bool isColorOnlyFormat(const std::string &name) {
-    return name == "rgb" || name == "hsl";
-}
+bool isColorOnlyFormat(const std::string &name) { return name == "rgb" || name == "hsl"; }
 
 bool tryRunColorFunction(const std::string &q, Result &res) {
     struct Fn {

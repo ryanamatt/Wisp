@@ -53,9 +53,7 @@ std::string runNvidiaSmi() {
                                                     });
 }
 
-double roundToTenth(double value) {
-    return std::round(value * 10.0) / 10.0;
-}
+double roundToTenth(double value) { return std::round(value * 10.0) / 10.0; }
 
 // Only these fstypes count as "real" partitions worth showing. Everything else
 // (tmpfs, proc, sysfs, overlay, squashfs snap mounts, cgroup, etc.) not counted.
@@ -72,9 +70,7 @@ bool isRealFilesystem(const std::string &fstype) {
 struct MountKey {
     std::string device;
     std::string mountpoint;
-    bool operator==(const MountKey &o) const {
-        return device == o.device && mountpoint == o.mountpoint;
-    }
+    bool operator==(const MountKey &o) const { return device == o.device && mountpoint == o.mountpoint; }
 };
 struct MountKeyHash {
     size_t operator()(const MountKey &k) const {
@@ -144,9 +140,7 @@ bool isPlainCardEntry(const std::string &name) {
 // work, and hands finished results back to the main thread via a
 // queued signal.
 
-SystemMonitorWorker::SystemMonitorWorker() {
-    populate_defaults(&systemStats);
-}
+SystemMonitorWorker::SystemMonitorWorker() { populate_defaults(&systemStats); }
 
 void SystemMonitorWorker::start() {
     // Populate immediately so the UI isn't stuck at defaults for the
@@ -628,51 +622,25 @@ void SystemMonitor::setLowPowerMode(bool enabled) {
     emit lowPowerModeRequested(enabled);
 }
 
-double SystemMonitor::cpuTemp() const {
-    return systemStats.cpuTemp;
-}
-double SystemMonitor::cpuUsage() const {
-    return systemStats.cpuUsage;
-}
+double SystemMonitor::cpuTemp() const { return systemStats.cpuTemp; }
+double SystemMonitor::cpuUsage() const { return systemStats.cpuUsage; }
 
-double SystemMonitor::memTotal() const {
-    return systemStats.memTotal;
-}
-double SystemMonitor::memUsed() const {
-    return systemStats.memUsed;
-}
+double SystemMonitor::memTotal() const { return systemStats.memTotal; }
+double SystemMonitor::memUsed() const { return systemStats.memUsed; }
 
-double SystemMonitor::gpuTemp() const {
-    return systemStats.gpuTemp;
-}
-double SystemMonitor::gpuUsage() const {
-    return systemStats.gpuUsage;
-}
+double SystemMonitor::gpuTemp() const { return systemStats.gpuTemp; }
+double SystemMonitor::gpuUsage() const { return systemStats.gpuUsage; }
 
-double SystemMonitor::uptimeSeconds() const {
-    return systemStats.uptimeSeconds;
-}
+double SystemMonitor::uptimeSeconds() const { return systemStats.uptimeSeconds; }
 
-double SystemMonitor::loadAvg1() const {
-    return systemStats.loadAvg1;
-}
-double SystemMonitor::loadAvg5() const {
-    return systemStats.loadAvg5;
-}
-double SystemMonitor::loadAvg15() const {
-    return systemStats.loadAvg15;
-}
+double SystemMonitor::loadAvg1() const { return systemStats.loadAvg1; }
+double SystemMonitor::loadAvg5() const { return systemStats.loadAvg5; }
+double SystemMonitor::loadAvg15() const { return systemStats.loadAvg15; }
 
-QVariantList SystemMonitor::partitions() const {
-    return m_partitions;
-}
+QVariantList SystemMonitor::partitions() const { return m_partitions; }
 
-double SystemMonitor::netRxBytesPerSec() const {
-    return systemStats.netRxBytesPerSec;
-}
-double SystemMonitor::netTxBytesPerSec() const {
-    return systemStats.netTxBytesPerSec;
-}
+double SystemMonitor::netRxBytesPerSec() const { return systemStats.netRxBytesPerSec; }
+double SystemMonitor::netTxBytesPerSec() const { return systemStats.netTxBytesPerSec; }
 
 void SystemMonitor::onStatsReady(SystemStats stats, QVariantList partitions) {
     systemStats = stats;

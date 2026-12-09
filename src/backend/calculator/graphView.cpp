@@ -121,31 +121,15 @@ void GraphView::setPixelsPerUnit(double v) {
     notifyViewport();
 }
 
-double GraphView::toGraphX(double px) const {
-    return m_centerX + ((px - (width() / 2.0)) / m_scale);
-}
-double GraphView::toGraphY(double py) const {
-    return m_centerY - ((py - (height() / 2.0)) / m_scale);
-}
-double GraphView::toPixelX(double gx) const {
-    return (width() / 2.0) + ((gx - m_centerX) * m_scale);
-}
-double GraphView::toPixelY(double gy) const {
-    return (height() / 2.0) - ((gy - m_centerY) * m_scale);
-}
+double GraphView::toGraphX(double px) const { return m_centerX + ((px - (width() / 2.0)) / m_scale); }
+double GraphView::toGraphY(double py) const { return m_centerY - ((py - (height() / 2.0)) / m_scale); }
+double GraphView::toPixelX(double gx) const { return (width() / 2.0) + ((gx - m_centerX) * m_scale); }
+double GraphView::toPixelY(double gy) const { return (height() / 2.0) - ((gy - m_centerY) * m_scale); }
 
-double GraphView::xMin() const {
-    return toGraphX(0.0);
-}
-double GraphView::xMax() const {
-    return toGraphX(width());
-}
-double GraphView::yMin() const {
-    return toGraphY(height());
-}
-double GraphView::yMax() const {
-    return toGraphY(0.0);
-}
+double GraphView::xMin() const { return toGraphX(0.0); }
+double GraphView::xMax() const { return toGraphX(width()); }
+double GraphView::yMin() const { return toGraphY(height()); }
+double GraphView::yMax() const { return toGraphY(0.0); }
 
 double GraphView::gridStep() const {
     double raw = 90.0 / m_scale;
@@ -229,13 +213,9 @@ void GraphView::mouseMoveEvent(QMouseEvent *event) {
     m_lastMouse = pos;
 }
 
-void GraphView::mouseReleaseEvent(QMouseEvent * /*event*/) {
-    m_dragging = false;
-}
+void GraphView::mouseReleaseEvent(QMouseEvent * /*event*/) { m_dragging = false; }
 
-void GraphView::mouseUngrabEvent() {
-    m_dragging = false;
-}
+void GraphView::mouseUngrabEvent() { m_dragging = false; }
 
 void GraphView::wheelEvent(QWheelEvent *event) {
     if (!m_interactive) {

@@ -25,28 +25,18 @@ class GraphFunction : public QObject {
 public:
     explicit GraphFunction(QObject *parent = nullptr);
 
-    [[nodiscard]] QString text() const {
-        return m_text;
-    }
+    [[nodiscard]] QString text() const { return m_text; }
 
     void setText(const QString &text);
 
-    [[nodiscard]] QColor color() const {
-        return m_color;
-    }
+    [[nodiscard]] QColor color() const { return m_color; }
     void setColor(const QColor &color);
 
-    [[nodiscard]] bool isVisible() const {
-        return m_visible;
-    }
+    [[nodiscard]] bool isVisible() const { return m_visible; }
     void setVisible(bool visible);
 
-    [[nodiscard]] bool valid() const {
-        return m_equation != nullptr;
-    }
-    [[nodiscard]] QString error() const {
-        return m_error;
-    }
+    [[nodiscard]] bool valid() const { return m_equation != nullptr; }
+    [[nodiscard]] QString error() const { return m_error; }
 
     // y at this x, or NaN when undefined or not drawable.
     [[nodiscard]] Q_INVOKABLE double evaluate(double x) const;

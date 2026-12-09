@@ -41,15 +41,9 @@ struct ParsedState {
     const char *argv0;
     size_t index = 0;
 
-    [[nodiscard]] std::string current() const {
-        return args[index];
-    }
-    [[nodiscard]] bool hasNext() const {
-        return index + 1 < args.size();
-    }
-    const std::string &next() {
-        return args[++index];
-    }
+    [[nodiscard]] std::string current() const { return args[index]; }
+    [[nodiscard]] bool hasNext() const { return index + 1 < args.size(); }
+    const std::string &next() { return args[++index]; }
 };
 
 Outcome stopWith(ParsedState &state, int exitCode) {

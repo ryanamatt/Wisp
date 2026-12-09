@@ -3,8 +3,7 @@
 #include "graphFunction.hpp"
 #include <limits>
 
-GraphFunction::GraphFunction(QObject *parent) : QObject(parent) {
-}
+GraphFunction::GraphFunction(QObject *parent) : QObject(parent) {}
 
 void GraphFunction::setText(const QString &text) {
     if (m_text == text) return;

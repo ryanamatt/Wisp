@@ -14,12 +14,9 @@
 namespace wisp::calc {
 
 struct ParseError : std::exception {
-    ParseError(std::string msg, int position) : message(std::move(msg)), pos(position) {
-    }
+    ParseError(std::string msg, int position) : message(std::move(msg)), pos(position) {}
 
-    [[nodiscard]] const char *what() const noexcept override {
-        return message.c_str();
-    }
+    [[nodiscard]] const char *what() const noexcept override { return message.c_str(); }
 
     std::string message;
     int pos = 0; // char index into the original text

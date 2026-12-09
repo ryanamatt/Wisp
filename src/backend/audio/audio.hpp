@@ -36,38 +36,18 @@ public:
     explicit Audio(QObject *parent = nullptr);
     ~Audio() override;
 
-    [[nodiscard]] bool hasSink() const {
-        return m_hasSink;
-    }
-    [[nodiscard]] bool sinkMuted() const {
-        return m_sinkMuted;
-    }
-    [[nodiscard]] qreal sinkVolume() const {
-        return m_sinkVolume;
-    }
+    [[nodiscard]] bool hasSink() const { return m_hasSink; }
+    [[nodiscard]] bool sinkMuted() const { return m_sinkMuted; }
+    [[nodiscard]] qreal sinkVolume() const { return m_sinkVolume; }
 
-    [[nodiscard]] bool hasSource() const {
-        return m_hasSource;
-    }
-    [[nodiscard]] bool sourceMuted() const {
-        return m_sourceMuted;
-    }
-    [[nodiscard]] qreal sourceVolume() const {
-        return m_sourceVolume;
-    }
+    [[nodiscard]] bool hasSource() const { return m_hasSource; }
+    [[nodiscard]] bool sourceMuted() const { return m_sourceMuted; }
+    [[nodiscard]] qreal sourceVolume() const { return m_sourceVolume; }
 
-    [[nodiscard]] QList<int> cavaBars() const {
-        return m_cavaBars;
-    }
-    [[nodiscard]] bool cavaFailed() const {
-        return m_cavaFailed;
-    }
-    [[nodiscard]] static int cavaBarCount() {
-        return kCavaBarCount;
-    }
-    [[nodiscard]] static int cavaMaxRange() {
-        return kCavaMaxRange;
-    }
+    [[nodiscard]] QList<int> cavaBars() const { return m_cavaBars; }
+    [[nodiscard]] bool cavaFailed() const { return m_cavaFailed; }
+    [[nodiscard]] static int cavaBarCount() { return kCavaBarCount; }
+    [[nodiscard]] static int cavaMaxRange() { return kCavaMaxRange; }
 
     // Volume is between 0..1, inclusive.
     void setSinkVolume(qreal volume);

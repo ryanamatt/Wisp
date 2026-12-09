@@ -136,9 +136,7 @@ public:
     explicit SystemMonitor(QObject *parent = nullptr);
     ~SystemMonitor() override;
 
-    [[nodiscard]] bool lowPowerMode() const {
-        return m_lowPowerMode;
-    }
+    [[nodiscard]] bool lowPowerMode() const { return m_lowPowerMode; }
     Q_INVOKABLE void setLowPowerMode(bool enabled);
 
     [[nodiscard]] double cpuTemp() const;
