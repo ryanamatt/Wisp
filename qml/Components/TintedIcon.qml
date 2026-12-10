@@ -19,7 +19,10 @@ Item {
         id: iconImage
         anchors.fill: parent
         source: root.name !== "" ? Icons.getIcon(root.name) : ""
-        sourceSize: Qt.size(64, 64)
+        sourceSize: Qt.size(
+            Math.round(root.width * Screen.devicePixelRatio),
+            Math.round(root.height * Screen.devicePixelRatio)
+        )
         visible: false
     }
 

@@ -19,12 +19,9 @@ BarWidgetContainer {
     // even while the popup is closed.
     readonly property string connectionType: NetworkSingleton.connectionType
 
-    iconImage.source: connectionType === "none"
-    ? Icons.getIcon("wifi/wifiOff")
-    : (connectionType === "ethernet"
-        ? Icons.getIcon("wifi/ethernet")
-        : Icons.getIcon("wifi/wifi"))
-    iconImage.width: networkWidget.implicitWidth * 0.5
+    icon: connectionType === "ethernet" ? "wifi/ethernet"
+        : connectionType === "wifi" ? "wifi/wifi"
+        : "wifi/wifiOff"
 
     isOpenHere: IpcState.networkWidget.isOpenOn(networkWidget.screen)
 

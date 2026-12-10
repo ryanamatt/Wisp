@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell.Hyprland
 import "../Colors"
 import "../Config"
-import "../WispState" 
+import "../WispState"
 
 Rectangle {
     id: container
@@ -21,6 +21,7 @@ Rectangle {
 
     property alias iconText: iconText
     property alias iconImage: iconImage
+    property string icon
 
     // Which monitor this widget is on. Uses the window the widget lives in,
     // so it works for every widget, even ones without a `screen` property.
@@ -108,12 +109,22 @@ Rectangle {
 
     Image {
         id: iconImage
+        visible: false
         sourceSize.width: width * Screen.devicePixelRatio
         sourceSize.height: height * Screen.devicePixelRatio
         anchors.centerIn: parent
         width: container.implicitWidth * 0.4
         height: width
         fillMode: Image.PreserveAspectFit
+    }
+
+    TintedIcon {
+        // id: iconImage
+        name: icon
+        anchors.centerIn: parent
+        implicitWidth: container.implicitWidth * 0.4
+        implicitHeight: width
+        tint: Colors.colors.accent
     }
 
     Text {
