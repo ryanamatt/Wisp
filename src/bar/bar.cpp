@@ -107,7 +107,7 @@ public:
 
         // Block signals while creating the thread so it inherits a fully
         // blocked mask. Otherwise a SIGTERM/SIGHUP could be delivered to
-        // this thread and the main thread's waitpid() would never see EINTR.
+        // this thread instead of the supervisor waiting in sigtimedwait().
         sigset_t all;
         sigset_t old;
         sigfillset(&all);
@@ -162,10 +162,30 @@ private:
     std::thread thread_;
 };
 
+// Signals the supervisor consumes synchronously with sigtimedwait() instead
+// of through async handlers. Because they stay blocked, one that arrives
+// between "check" and "wait" stays pending rather than being lost.
+struct SupervisorSignals {
+    sigset_t waitMask;     // blocked in the supervisor, consumed by sigtimedwait()
+    sigset_t previousMask; // mask from before blocking; restored in the child and on exit
+};
+
+// Blocks the supervisor's signals in the calling thread. Threads created
+// afterwards inherit the block; threads created earlier do not, which is
+// one reason the handler flags are still checked in superviseChild().
+SupervisorSignals blockSupervisorSignals() {
+    SupervisorSignals sigs{};
+    sigemptyset(&sigs.waitMask);
+    for (const int sig : std::array{SIGTERM, SIGINT, SIGUSR1, SIGCHLD}) sigaddset(&sigs.waitMask, sig);
+    pthread_sigmask(SIG_BLOCK, &sigs.waitMask, &sigs.previousMask);
+    return sigs;
+}
+
 // Forks and execs quickshell for the given qmlDir. Returns the child's
 // pid in the parent, and never returns in the child (it either execs
 // or _exit(127)s on failure). Returns -1 if fork() itself failed.
-pid_t spawnQuickshell(const std::string &qmlDir, OutputPump &pump) {
+// childMask is the signal mask quickshell should start with.
+pid_t spawnQuickshell(const std::string &qmlDir, OutputPump &pump, const sigset_t &childMask) {
     std::array<int, 2> fds{};
     if (pipe2(fds.data(), O_CLOEXEC) != 0) {
         wisp::log::error(std::string("pipe failed: ") + std::strerror(errno));
@@ -189,6 +209,10 @@ pid_t spawnQuickshell(const std::string &qmlDir, OutputPump &pump) {
         // O_CLOEXEC on the new descriptors, the originals close on exec.
         dup2(fds[1], STDOUT_FILENO);
         dup2(fds[1], STDERR_FILENO);
+
+        // Blocked masks survive exec. Without this quickshell would start
+        // with SIGTERM blocked and ignore `wisp kill`.
+        sigprocmask(SIG_SETMASK, &childMask, nullptr);
 
         setenv("QS_NO_RELOAD_POPUP", "1", 1);
         setenv("QT_MESSAGE_PATTERN", "%{category}: %{message} (%{file}:%{line} %{function})", 1);
@@ -301,7 +325,7 @@ void setupEnvironment(const BarPaths &paths) {
 
 // Handles a reload request: re-reads the config and restarts quickshell.
 // Returns the new child's pid, or -1 if it could not be respawned.
-pid_t reloadBar(pid_t child, OutputPump &pump, const BarPaths &paths) {
+pid_t reloadBar(pid_t child, OutputPump &pump, const BarPaths &paths, const SupervisorSignals &sigs) {
     wisp::process::clearReloadSignal();
     wisp::log::info("reload requested, restarting quickshell");
 
@@ -312,7 +336,7 @@ pid_t reloadBar(pid_t child, OutputPump &pump, const BarPaths &paths) {
     reapChild(child);
     pump.stopAndJoin();
 
-    const pid_t newChild = spawnQuickshell(paths.qmlDir, pump);
+    const pid_t newChild = spawnQuickshell(paths.qmlDir, pump, sigs.previousMask);
     if (newChild < 0) {
         wisp::log::error("failed to respawn quickshell during reload");
         return -1;
@@ -341,34 +365,57 @@ int reportChildExit(int status) {
     return 0;
 }
 
+// Stops quickshell in response to a stop request. Returns wisp's exit code.
+int shutDown(pid_t child) {
+    wisp::log::info("stop signal received, shutting down");
+    kill(child, SIGTERM);
+    reapChild(child);
+    return 0;
+}
+
 // Supervises the running quickshell until it exits or wisp is told to stop.
 // Returns wisp's exit code.
-int superviseChild(pid_t child, OutputPump &pump, const BarPaths &paths) {
+//
+// The stop/reload/child-exit signals are blocked and consumed with
+// sigtimedwait(), so there is no window between checking for a request and
+// starting to wait in which one can be lost: a signal that arrives early
+// simply stays pending until the next sigtimedwait() call.
+int superviseChild(pid_t child, OutputPump &pump, const BarPaths &paths, const SupervisorSignals &sigs) {
+    // Wakes the loop even if a SIGCHLD is somehow missed.
+    static constexpr timespec kSafetyNet{0, 200'000'000};
+
     for (;;) {
-        // Check flags before blocking so a signal that landed while busy (for example mid-reload)
-        // is not lost
-        if (wisp::process::gotTermSignal()) {
-            wisp::log::info("stop signal received, shutting down");
-            kill(child, SIGTERM);
-            reapChild(child);
-            return 0;
-        }
+        if (wisp::process::gotTermSignal()) return shutDown(child);
         if (wisp::process::gotReloadSignal()) {
-            child = reloadBar(child, pump, paths);
+            child = reloadBar(child, pump, paths, sigs);
             if (child < 0) return 1;
             continue;
         }
 
         int status = 0;
-        const pid_t waited = waitpid(child, &status, 0);
-        if (waited == -1) {
-            if (errno == EINTR) continue;
+        const pid_t waited = waitpid(child, &status, WNOHANG);
+        if (waited == child) {
+            pump.stopAndJoin();
+            // There's nothing left to supervise, so wisp exits too.
+            return reportChildExit(status);
+        }
+        if (waited == -1 && errno != EINTR) {
+            wisp::log::error(std::string("waitpid failed: ") + std::strerror(errno));
             return 0;
         }
-        pump.stopAndJoin();
 
-        // There's nothing left to supervise, so wisp exits too.
-        return reportChildExit(status);
+        // Returns the signal number, or -1 on timeout (EAGAIN) or when an
+        // unblocked signal's handler ran (EINTR). Either way, loop back.
+        switch (sigtimedwait(&sigs.waitMask, nullptr, &kSafetyNet)) {
+            case SIGTERM:
+            case SIGINT: return shutDown(child);
+            case SIGUSR1:
+                child = reloadBar(child, pump, paths, sigs);
+                if (child < 0) return 1;
+                break;
+            default: // SIGCHLD, timeout, EINTR: re-check the child above
+                break;
+        }
     }
 }
 
@@ -393,21 +440,26 @@ int runBar(const std::string &qmlDir, const std::string &configPath, const std::
     setupEnvironment(paths);
 
     wisp::process::installSupervisorSignalHandlers();
+    // Block before writing the pid file, so `wisp kill` and `wisp reload`
+    // cannot find this process before it is ready to wait for them.
+    const SupervisorSignals sigs = blockSupervisorSignals();
     wisp::process::writePidFile(getpid());
 
     OutputPump pump;
-    const pid_t child = spawnQuickshell(qmlDir, pump);
+    const pid_t child = spawnQuickshell(qmlDir, pump, sigs.previousMask);
     if (child < 0) {
         wisp::log::error("failed to start the bar");
         wisp::process::removePidFileIfOwnedBySelf();
+        pthread_sigmask(SIG_SETMASK, &sigs.previousMask, nullptr);
         return 1;
     }
 
     wisp::log::info("bar started (quickshell pid " + std::to_string(child) + ")");
 
-    const int exitCode = superviseChild(child, pump, paths);
+    const int exitCode = superviseChild(child, pump, paths, sigs);
 
     wisp::process::removePidFileIfOwnedBySelf();
+    pthread_sigmask(SIG_SETMASK, &sigs.previousMask, nullptr);
     wisp::log::info("bar stopped");
     return exitCode;
 }

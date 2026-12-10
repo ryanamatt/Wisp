@@ -37,7 +37,13 @@ void installSupervisorSignalHandlers() {
     struct sigaction sa{};
     sa.sa_handler = handleSupervisorSignal;
     sigemptyset(&sa.sa_mask);
-    sa.sa_flags = 0; // deliberately no SA_RESTART, so waitpid() wakes up
+    // The bar blocks these signals and takes them with sigtimedwait(), so in
+    // normal operation this handler never runs. It only catches a signal that
+    // arrives before the block, or one delivered to a thread that never had
+    // the block (one created before runBar()), and records it in a flag that
+    // superviseChild() checks on every pass. Without the handler, SIGUSR1's
+    // default action would kill wisp in that window.
+    sa.sa_flags = 0;
     sigaction(SIGTERM, &sa, nullptr);
     sigaction(SIGINT, &sa, nullptr);
     sigaction(SIGUSR1, &sa, nullptr);
