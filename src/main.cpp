@@ -30,5 +30,5 @@ int main(int argc, char *argv[]) {
 
     // If incorrect args print help message.
     wisp::cli::printUsage(argv[0]);
-    return 0;
+    return 1;
 }
